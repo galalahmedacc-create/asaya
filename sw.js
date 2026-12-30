@@ -1,7 +1,7 @@
-const CACHE = 'asaya-v1';
+const CACHE = 'asaya-v2';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './js/gl.js', './js/audio.js', './js/art.js', './js/fx.js', './js/game.js', './js/ui.js',
+  './js/three.module.js', './js/a3-core.js', './js/a3-people.js', './js/a3-game.js',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-180.png'
 ];
