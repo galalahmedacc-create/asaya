@@ -22,6 +22,8 @@ const S = {
   hitstop: 0, shake: 0, joy: { x: 0, y: 0 }, paused: false, t: 0, fpsAcc: 0, fpsN: 0
 };
 window.__g = S;
+window.__spawn = (k) => spawnEnemy(k);
+window.__swing = (x, z) => doSwing(x, z, false, 200);
 
 /* ---------------- player ---------------- */
 const mage = makeHuman({ shirt: 0x2b3550, pants: 0x151a26, hair: 0x120e0c, skin: 0x8a5f42, accent: ELEM.fire.c, weapon: 'staff' });
@@ -61,7 +63,7 @@ trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
 trailGeo.setAttribute('uv', new THREE.BufferAttribute(trailUv, 2));
 trailGeo.setIndex(trailIdx);
 const trailMat = new THREE.MeshBasicMaterial({
-  map: A3.texGlow, color: ELEM.fire.c, transparent: true, opacity: 0.9,
+  map: A3.texSoft, color: ELEM.fire.c, transparent: true, opacity: 0.55,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
 });
 const trail = new THREE.Mesh(trailGeo, trailMat);
@@ -87,7 +89,7 @@ function spawnEnemy(kind) {
     weapon: d.weapon, scale: d.scale
   });
   const a = Math.random() * Math.PI * 2;
-  const r = 10 + Math.random() * 2;
+  const r = 7.6 + Math.random() * 1.8;
   h.root.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
   h.root.rotation.y = Math.atan2(-h.root.position.x, -h.root.position.z);
   A3.scene.add(h.root);
@@ -111,9 +113,9 @@ function swingDamage(e, dmg, dirX, dirZ, crit) {
   e.stagger = 0.18;
   e.vx += dirX * 5.5; e.vz += dirZ * 5.5;
   const hitPos = e.h.root.position.clone().setY(1.3);
-  A3.burst(hitPos, crit ? 26 : 16, el.c, { speed: crit ? 9 : 6, life: 0.7, size: 0.55, gravity: -6, up: 1.2 });
-  A3.burst(hitPos, 8, 0xffffff, { speed: 5, life: 0.3, size: 0.3 });
-  flashLight(hitPos, el.c, crit ? 22 : 14);
+  A3.burst(hitPos, crit ? 30 : 20, el.c, { speed: crit ? 12 : 9, life: 0.5, size: 0.26, gravity: -8, up: 1.4 });
+  A3.burst(hitPos, 10, 0xffffff, { speed: 8, life: 0.22, size: 0.18 });
+  flashLight(hitPos, el.c, crit ? 12 : 8);
   ringAt(e.h.root.position.clone(), el.c, 1.4);
   if (S.elem === 'ice') { e.slow = 2.0; }
   if (S.elem === 'shadow') { S.hp = Math.min(S.maxHp, S.hp + dmg * 0.22); }
@@ -140,13 +142,13 @@ function killEnemy(e) {
   if (e.dead) return;
   e.dead = true; e.dieT = 0;
   S.kills++; S.runEss += e.ess;
-  A3.burst(e.h.root.position.clone().setY(1.2), 34, ELEM[S.elem].c, { speed: 8, life: 0.9, size: 0.6, gravity: -7 });
+  A3.burst(e.h.root.position.clone().setY(1.2), 40, ELEM[S.elem].c, { speed: 10, life: 0.7, size: 0.28, gravity: -9 });
   ringAt(e.h.root.position.clone(), ELEM[S.elem].c, 2.4);
   hud();
 }
 
 function flashLight(pos, color, power) {
-  const l = new THREE.PointLight(color, power, 12, 2);
+  const l = new THREE.PointLight(color, power, 9, 2);
   l.position.copy(pos);
   A3.scene.add(l);
   A3.flashes = A3.flashes || [];
@@ -180,7 +182,7 @@ function doSwing(dirX, dirZ, tap, len) {
   trailPts.length = 0;
   trail.visible = true;
   trailMat.color.setHex(el.c);
-  staffLight.intensity = 22;
+  staffLight.intensity = 7;
   swingSound(S.elem);
   if (navigator.vibrate) navigator.vibrate(8);
 }
@@ -234,7 +236,8 @@ function buildTrail() {
   for (let i = 0; i < TRAIL_N; i++) {
     const p = trailPts[Math.min(n - 1, i)] || trailPts[n - 1];
     const fade = i / (TRAIL_N - 1);
-    const a = p.tip, b = p.base;
+    const a = p.tip;
+    const b = p.base.clone().lerp(p.tip, 0.62);
     const idx = i * 6;
     trailPos[idx] = a.x; trailPos[idx + 1] = a.y; trailPos[idx + 2] = a.z;
     trailPos[idx + 3] = b.x; trailPos[idx + 4] = b.y; trailPos[idx + 5] = b.z;
@@ -290,7 +293,7 @@ function updatePlayer(dt) {
     mage.armR.rotation.z += (-0.12 - mage.armR.rotation.z) * Math.min(1, dt * 10);
     mage.body.rotation.z += (0 - mage.body.rotation.z) * Math.min(1, dt * 10);
   }
-  staffLight.intensity += (6 - staffLight.intensity) * Math.min(1, dt * 8);
+  staffLight.intensity += (4.2 - staffLight.intensity) * Math.min(1, dt * 8);
 }
 
 function updateEnemies(dt) {
@@ -305,7 +308,7 @@ function updateEnemies(dt) {
       if (e.dieT > 1.4) { A3.scene.remove(root); S.enemies.splice(i, 1); }
       continue;
     }
-    if (e.flash > 0) { e.flash -= dt; e.h.body.traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissiveIntensity = 2.6; }); }
+    if (e.flash > 0) { e.flash -= dt; e.h.body.traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissiveIntensity = 1.9; }); }
     else e.h.body.traverse(m => { if (m.isMesh && m.material.emissive && m.material.emissiveIntensity > 1.5) m.material.emissiveIntensity = 1.4; });
     if (e.stagger > 0) e.stagger -= dt;
     if (e.slow > 0) e.slow -= dt;
@@ -328,7 +331,7 @@ function updateEnemies(dt) {
         e.h.armR.rotation.x = 0.7;
         if (dist < 2.4) hurtPlayer(e.dmg);
         const strike = root.position.clone().add(new THREE.Vector3(nx * 1.4, 1.1, nz * 1.4));
-        A3.burst(strike, 12, e.h.opt.accent, { speed: 4, life: 0.4, size: 0.4 });
+        A3.burst(strike, 14, e.h.opt.accent, { speed: 6, life: 0.35, size: 0.2 });
         ringAt(strike.clone().setY(0), e.h.opt.accent, 1.1);
         e.cd = 1.5;
       }
@@ -398,7 +401,7 @@ function frame(ts) {
       S.spawnT -= wdt;
       if (S.queue.length && S.spawnT <= 0 && S.enemies.filter(e => !e.dead).length < 8) {
         spawnEnemy(S.queue.shift());
-        S.spawnT = 1.0;
+        S.spawnT = 0.65;
       }
       if (!S.queue.length && !S.enemies.length) {
         S.waveState = 'clear'; S.timer = 2.4;
@@ -425,8 +428,8 @@ function frame(ts) {
   if (A3.rings) for (let i = A3.rings.length - 1; i >= 0; i--) {
     const r = A3.rings[i]; r.t += dt;
     const k = r.t / r.life;
-    r.m.scale.setScalar(0.4 + k * r.size * 6);
-    r.m.material.opacity = Math.max(0, 0.9 * (1 - k));
+    r.m.scale.setScalar(0.3 + k * r.size * 3.2);
+    r.m.material.opacity = Math.max(0, 0.42 * (1 - k));
     if (k >= 1) { A3.scene.remove(r.m); A3.rings.splice(i, 1); }
   }
   // braziers flicker
@@ -439,8 +442,8 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.35, 1.45, mage.root.position.z * 0.35);
-  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 4.9 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.45 + 7.6 + (Math.random() - 0.5) * sh);
+  camTarget.set(mage.root.position.x * 0.3 + 0.5, 1.3, mage.root.position.z * 0.3 - 0.5);
+  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 3.2 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.8 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
 
@@ -591,7 +594,7 @@ $('novaBtn').addEventListener('pointerdown', (e) => {
   S.charge = 0;
   const el = ELEM[S.elem];
   S.shake = 1.2;
-  A3.burst(mage.root.position.clone().setY(1.2), 90, el.c, { speed: 12, life: 1.0, size: 0.7, gravity: -4 });
+  A3.burst(mage.root.position.clone().setY(1.2), 110, el.c, { speed: 14, life: 0.9, size: 0.3, gravity: -5 });
   ringAt(mage.root.position.clone(), el.c, 4);
   flashLight(mage.root.position.clone().setY(1.4), el.c, 40);
   novaSound();
