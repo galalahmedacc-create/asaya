@@ -21,7 +21,7 @@ export function makeWeapon(kind, color) {
     gem.position.y = 1.82;
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     halo.scale.set(0.85, 0.85, 1); halo.position.y = 1.82;
-    const light = new THREE.PointLight(color, 6, 7, 2);
+    const light = new THREE.PointLight(color, 4.2, 6, 2);
     light.position.y = 1.82;
     g.add(shaft, wrap, gem, halo, light);
     g.userData = { gem, halo, light };
@@ -89,6 +89,19 @@ export function makeHuman(opt) {
   browL.position.set(-0.055, 1.835, 0.14); browR.position.set(0.055, 1.835, 0.14);
   const nose = new THREE.Mesh(geo('nose', () => new THREE.ConeGeometry(0.028, 0.07, 6)), skinMat);
   nose.position.set(0, 1.765, 0.15); nose.rotation.x = Math.PI / 2;
+  const mouth = new THREE.Mesh(geo('mouth', () => new THREE.BoxGeometry(0.07, 0.012, 0.01)), mat(0x4a2420, 0.7));
+  mouth.position.set(0, 1.705, 0.142);
+  const jaw = new THREE.Mesh(geo('jaw', () => new THREE.SphereGeometry(0.115, 12, 10)), skinMat);
+  jaw.position.set(0, 1.735, 0.02); jaw.scale.set(1, 0.85, 0.95);
+  const earGeo = geo('ear', () => new THREE.SphereGeometry(0.035, 8, 6));
+  const earL = new THREE.Mesh(earGeo, skinMat), earR = new THREE.Mesh(earGeo, skinMat);
+  earL.position.set(-0.145, 1.78, 0.01); earR.position.set(0.145, 1.78, 0.01);
+  // fringe
+  const fringe = new THREE.Mesh(geo('fringe', () => new THREE.BoxGeometry(0.2, 0.06, 0.09)), mat(o.hair, 0.95));
+  fringe.position.set(0, 1.885, 0.10); fringe.rotation.x = 0.25;
+  // collar + sleeves
+  const collar = new THREE.Mesh(geo('collar', () => new THREE.TorusGeometry(0.1, 0.028, 6, 12)), shirtMat);
+  collar.position.set(0, 1.585, 0); collar.rotation.x = Math.PI / 2;
 
   // arms
   const armGeo = geo('arm', () => new THREE.CapsuleGeometry(0.075, 0.48, 4, 8));
@@ -97,19 +110,26 @@ export function makeHuman(opt) {
   const armLMesh = new THREE.Mesh(armGeo, shirtMat), armRMesh = new THREE.Mesh(armGeo, shirtMat);
   armLMesh.position.y = -0.28; armRMesh.position.y = -0.28;
   armLMesh.castShadow = armRMesh.castShadow = true;
-  const handL = new THREE.Mesh(geo('hand', () => new THREE.SphereGeometry(0.062, 8, 6)), skinMat);
-  handL.position.y = -0.56;
-  const handR = new THREE.Mesh(geo('hand', () => new THREE.SphereGeometry(0.062, 8, 6)), skinMat);
-  handR.position.y = -0.56;
-  armL.add(armLMesh, handL); armR.add(armRMesh, handR);
+  const foreGeo = geo('fore', () => new THREE.CapsuleGeometry(0.062, 0.26, 4, 8));
+  const foreL = new THREE.Mesh(foreGeo, skinMat), foreR = new THREE.Mesh(foreGeo, skinMat);
+  foreL.position.y = -0.44; foreR.position.y = -0.44;
+  const sleeveGeo = geo('sleeve', () => new THREE.CylinderGeometry(0.098, 0.09, 0.16, 10));
+  const sleeveL = new THREE.Mesh(sleeveGeo, shirtMat), sleeveR = new THREE.Mesh(sleeveGeo, shirtMat);
+  sleeveL.position.y = -0.16; sleeveR.position.y = -0.16;
+  const handL = new THREE.Mesh(geo('hand', () => new THREE.SphereGeometry(0.062, 10, 8)), skinMat);
+  handL.position.y = -0.6;
+  const handR = new THREE.Mesh(geo('hand', () => new THREE.SphereGeometry(0.062, 10, 8)), skinMat);
+  handR.position.y = -0.6;
+  armL.add(armLMesh, foreL, sleeveL, handL); armR.add(armRMesh, foreR, sleeveR, handR);
 
   const hand = new THREE.Group();
-  hand.position.y = -0.56;
+  hand.position.y = -0.6;
+  hand.rotation.x = -0.35;
   const weapon = makeWeapon(o.weapon, o.accent);
   hand.add(weapon);
   armR.add(hand);
 
-  body.add(legL, legR, shoeL, shoeR, hips, torso, neck, head, hair, eyeL, eyeR, browL, browR, nose, armL, armR);
+  body.add(legL, legR, shoeL, shoeR, hips, torso, neck, collar, head, jaw, earL, earR, hair, fringe, eyeL, eyeR, browL, browR, nose, mouth, armL, armR);
   body.scale.setScalar(o.scale);
   body.scale.x *= o.bulk;
   body.scale.z *= o.bulk;
