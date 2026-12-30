@@ -1,6 +1,7 @@
 import * as THREE from './three.module.js';
 import { A3 } from './a3-core.js';
 import { loadCharacters, makePerson, animateWalk, playAttack, playDeath, playHit } from './a3-people.js';
+import { loadProps } from './a3-props.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -24,7 +25,7 @@ const S = {
 window.__g = S;
 window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
-window.__snap = () => { A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
+window.__snap = () => { if (A3.composer) A3.composer.render(); else A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
 
 /* ---------------- player ---------------- */
 let mage = null;
@@ -36,6 +37,11 @@ async function boot() {
     await loadCharacters();
   } catch (e) {
     console.error('character load failed', e);
+  }
+  try {
+    await loadProps();
+  } catch (e) {
+    console.error('prop load failed', e);
   }
   mage = makePerson({ shirt: 0x4e6394, pants: 0x22293a, hair: 0x14100e, skin: 0x9c6a44, accent: ELEM.fire.c, weapon: 'staff' });
   A3.scene.add(mage.root);
@@ -454,8 +460,8 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.25 + 0.12, 0.86, mage.root.position.z * 0.25 - 2.4);
-  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 2.7 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.3 + (Math.random() - 0.5) * sh);
+  camTarget.set(mage.root.position.x * 0.25 + 0.12, 1.0, mage.root.position.z * 0.25 - 3.0);
+  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 3.05 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 5.0 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
 
