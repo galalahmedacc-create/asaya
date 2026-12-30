@@ -184,8 +184,8 @@ function buildStaff(color) {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({
     map: A3.texGlow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9
   }));
-  halo.scale.set(0.62, 0.62, 1); halo.position.y = 1.70;
-  const light = new THREE.PointLight(color, 0.9, 3.4, 2);
+  halo.scale.set(0.34, 0.34, 1); halo.position.y = 1.70;
+  const light = new THREE.PointLight(color, 0.6, 2.6, 2);
   light.position.set(0, 1.82, 0.05);
   g.add(halo, light);
   g.userData = { gem, halo, light, core };
