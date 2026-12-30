@@ -206,16 +206,18 @@ export function makePerson(cfg) {
       if (m.material && m.material.normalMap) m.material.normalScale = new THREE.Vector2(0.35, 0.35);
       if (m.material && m.material.map && m.material.map.colorSpace === undefined) m.material.map.colorSpace = THREE.SRGBColorSpace;
       if (m.material && m.material.name && m.material.name.indexOf('Superhero') >= 0) {
-        m.material.color = new THREE.Color(o.skin).lerp(new THREE.Color(0xffffff), 0.62);
-        m.material.roughness = 0.9;
+        m.material.color = new THREE.Color(o.skin).lerp(new THREE.Color(0xffffff), 0.5);
+        m.material.roughness = 0.82;
+        m.material.metalness = 0.0;
       }
     }
   });
   const bodyMesh = pickBody(model);
 
   // clothes: t-shirt, jeans, shoes
-  const shirtMat = new THREE.MeshStandardMaterial({ map: fabricTex(o.shirt), roughness: 0.92, metalness: 0.0 });
-  const jeansMat = new THREE.MeshStandardMaterial({ map: fabricTex(o.pants), roughness: 0.95, metalness: 0.0 });
+  const shirtTex = fabricTex(o.shirt), jeansTex = fabricTex(o.pants);
+  const shirtMat = new THREE.MeshStandardMaterial({ map: shirtTex, bumpMap: shirtTex, bumpScale: 0.012, roughness: 0.96, metalness: 0.0 });
+  const jeansMat = new THREE.MeshStandardMaterial({ map: jeansTex, bumpMap: jeansTex, bumpScale: 0.016, roughness: 0.98, metalness: 0.0 });
   const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughness: 0.72, metalness: 0.05 });
   garment(bodyMesh, 0.578, 0.862, shirtMat, { offset: 0.011, maxX: 0.30 });
   garment(bodyMesh, 0.030, 0.578, jeansMat, { offset: 0.010 });
