@@ -44,7 +44,7 @@ A3.init = function (canvas) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x2f2a52);
-  scene.fog = new THREE.FogExp2(0x332d58, 0.011);
+  scene.fog = new THREE.FogExp2(0x3b3463, 0.042);
   A3.scene = scene;
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
@@ -175,10 +175,52 @@ A3.init = function (canvas) {
 
   // ---- walls (dark, far)
   const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xbdb4dc, emissive: 0x8f7fc0, emissiveMap: wDiff, emissiveIntensity: 2.4, roughness: 1, metalness: 0.02 });
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 18, 32, 1, true), wallMat);
-  wall.position.y = 9;
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 8.5, 40, 1, true), wallMat);
+  wall.position.y = 4.25;
   wall.material.side = THREE.BackSide;
   scene.add(wall);
+
+  // ---- sky dome above the wall
+  const skyCan = document.createElement('canvas'); skyCan.width = 64; skyCan.height = 256;
+  const sx = skyCan.getContext('2d');
+  const grd = sx.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, '#0b0a1e');
+  grd.addColorStop(0.45, '#221b47');
+  grd.addColorStop(0.78, '#4a3568');
+  grd.addColorStop(1, '#7a5470');
+  sx.fillStyle = grd; sx.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 220; i++) {
+    const y = Math.random() * 170;
+    sx.fillStyle = 'rgba(255,255,255,' + (0.25 + Math.random() * 0.6) * (1 - y / 190) + ')';
+    sx.fillRect(Math.random() * 64, y, 1, 1);
+  }
+  const skyTex = new THREE.CanvasTexture(skyCan);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(58, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+  );
+  scene.add(sky);
+
+  // ---- torches around the wall
+  const torchMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.7, metalness: 0.4 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.2;
+    const tx = Math.cos(a) * 16.4, tz = Math.sin(a) * 16.4;
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 1.1, 6), torchMat);
+    br.position.set(tx, 3.9, tz); br.lookAt(0, 3.9, 0); br.rotateX(Math.PI / 2);
+    scene.add(br);
+    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color: 0xffa050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    fl.scale.set(1.7, 2.3, 1);
+    fl.position.set(tx * 0.985, 4.7, tz * 0.985);
+    scene.add(fl);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.6;
+    const tl = new THREE.PointLight(0xff9a55, 16, 18, 2);
+    tl.position.set(Math.cos(a) * 15.4, 4.6, Math.sin(a) * 15.4);
+    scene.add(tl);
+  }
 
   // ---- braziers with fire light
   A3.braziers = [];
