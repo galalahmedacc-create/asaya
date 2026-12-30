@@ -229,6 +229,32 @@ A3.init = function (canvas) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
+  // ---- lit windows set into the wall, for depth and warmth
+  const winCan = document.createElement('canvas'); winCan.width = 64; winCan.height = 128;
+  const wx = winCan.getContext('2d');
+  const wg = wx.createRadialGradient(32, 74, 4, 32, 74, 74);
+  wg.addColorStop(0, '#ffd9a0'); wg.addColorStop(0.45, '#f0a44e'); wg.addColorStop(1, '#3a1e12');
+  wx.fillStyle = wg; wx.fillRect(0, 0, 64, 128);
+  wx.fillStyle = 'rgba(20,12,10,0.92)';
+  wx.fillRect(29, 0, 6, 128); wx.fillRect(0, 58, 64, 6);
+  wx.fillRect(0, 0, 64, 5); wx.fillRect(0, 123, 64, 5);
+  const winTex = new THREE.CanvasTexture(winCan);
+  winTex.colorSpace = THREE.SRGBColorSpace;
+  const winMat = new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.95, fog: true });
+  const winFrame = new THREE.MeshStandardMaterial({ color: 0x2b241d, roughness: 1 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.72;
+    const wgrp = new THREE.Group();
+    wgrp.position.set(Math.cos(a) * 16.7, 5.75, Math.sin(a) * 16.7);
+    wgrp.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
+    const surround = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.85, 0.12), winFrame);
+    surround.position.z = 0.04;
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.5), winMat);
+    pane.position.z = 0.11;
+    wgrp.add(surround, pane);
+    scene.add(wgrp);
+  }
+
   const banTexA = bannerTex('#7a1c2b', '#d9b56a');
   const banTexB = bannerTex('#22395f', '#c8d4ea');
 
