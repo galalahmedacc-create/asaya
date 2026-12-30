@@ -454,7 +454,7 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.25 + 0.12, 1.02, mage.root.position.z * 0.25 - 2.2);
+  camTarget.set(mage.root.position.x * 0.25 + 0.12, 0.86, mage.root.position.z * 0.25 - 2.4);
   camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 2.7 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.3 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
