@@ -1,4 +1,8 @@
 import * as THREE from './three.module.js';
+import { EffectComposer } from './EffectComposer.js';
+import { RenderPass } from './RenderPass.js';
+import { UnrealBloomPass } from './UnrealBloomPass.js';
+import { OutputPass } from './OutputPass.js';
 
 export const A3 = {};
 
@@ -39,8 +43,8 @@ A3.init = function (canvas) {
   A3.renderer = renderer;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1b1730);
-  scene.fog = new THREE.FogExp2(0x1d1836, 0.014);
+  scene.background = new THREE.Color(0x2f2a52);
+  scene.fog = new THREE.FogExp2(0x332d58, 0.011);
   A3.scene = scene;
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
@@ -48,11 +52,11 @@ A3.init = function (canvas) {
   A3.camera = camera;
 
   // ---- lights
-  const hemi = new THREE.HemisphereLight(0x9fb0e8, 0x33283f, 1.25);
+  const hemi = new THREE.HemisphereLight(0xd6dcff, 0x6a5566, 1.0);
   scene.add(hemi);
-  scene.add(new THREE.AmbientLight(0x6a6f9a, 0.75));
+  scene.add(new THREE.AmbientLight(0xffe9d6, 0.5));
 
-  const moon = new THREE.DirectionalLight(0xcfd8ff, 1.7);
+  const moon = new THREE.DirectionalLight(0xdfe6ff, 1.45);
   moon.position.set(-7, 13, 6);
   moon.castShadow = true;
   moon.shadow.mapSize.set(512, 512);
@@ -64,21 +68,27 @@ A3.init = function (canvas) {
   scene.add(moon);
   A3.moon = moon;
 
-  A3.rim = new THREE.DirectionalLight(0xff8a4a, 1.15);
+  A3.rim = new THREE.DirectionalLight(0xffa870, 0.55);
   A3.rim.position.set(6, 4, -8);
   scene.add(A3.rim);
 
-  const key = new THREE.DirectionalLight(0xffe8c8, 0.9);
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.15);
   key.position.set(4, 6, 7);
   scene.add(key);
 
   // soft pool of moonlight over the arena so people read against the floor
-  const pool = new THREE.PointLight(0xb8c4ff, 22, 24, 2);
+  const pool = new THREE.PointLight(0xc8d2ff, 26, 26, 2);
   pool.position.set(0, 8.5, 2.5);
   scene.add(pool);
-  const fill = new THREE.PointLight(0xffb27a, 8, 18, 2);
+  const fill = new THREE.PointLight(0xffc79a, 6, 16, 2);
   fill.position.set(0, 2.2, 6.5);
   scene.add(fill);
+  const wallWash = new THREE.PointLight(0xffb98a, 14, 20, 2);
+  wallWash.position.set(0, 5.5, -6);
+  scene.add(wallWash);
+  const wallWash2 = new THREE.PointLight(0x9fb4ff, 10, 18, 2);
+  wallWash2.position.set(-6, 5, -1);
+  scene.add(wallWash2);
 
   // ---- textures
   A3.texGlow = radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)');
@@ -164,7 +174,7 @@ A3.init = function (canvas) {
   }
 
   // ---- walls (dark, far)
-  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0x9a92b8, roughness: 1, metalness: 0.02 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xbdb4dc, emissive: 0x8f7fc0, emissiveMap: wDiff, emissiveIntensity: 2.4, roughness: 1, metalness: 0.02 });
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 18, 32, 1, true), wallMat);
   wall.position.y = 9;
   wall.material.side = THREE.BackSide;
@@ -212,11 +222,21 @@ A3.init = function (canvas) {
   A3.points = points;
   A3.parts = { n: MAXP, pos, col, siz, live: [] };
 
+  // ---- post processing: bloom for spell glow
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.48, 0.7, 0.82);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  A3.composer = composer;
+  A3.bloom = bloom;
+
   A3.resize = function () {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (A3.composer) A3.composer.setSize(w, h);
   };
   A3.resize();
   window.addEventListener('resize', A3.resize);
