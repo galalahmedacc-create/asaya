@@ -47,7 +47,7 @@ async function boot() {
   } catch (e) {
     console.error('prop load failed', e);
   }
-  mage = makePerson({ shirt: 0x4e6394, pants: 0x22293a, hair: 0x14100e, skin: 0x9c6a44, accent: ELEM.fire.c, weapon: 'staff' });
+  mage = makePerson({ outfit: 4, shirt: 0x4e6394, pants: 0x22293a, hair: 0x14100e, skin: 0x9c6a44, accent: ELEM.fire.c, weapon: 'staff' });
   A3.scene.add(mage.root);
   mage.root.position.set(0, 0, 0);
   P.pos = mage.root.position;
@@ -464,8 +464,8 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.25 + 0.34, 1.40, mage.root.position.z * 0.25 - 1.5);
-  camPos.set(mage.root.position.x * 0.45 + 0.58 + (Math.random() - 0.5) * sh, 2.35 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 3.75 + (Math.random() - 0.5) * sh);
+  camTarget.set(mage.root.position.x * 0.25 + 0.34, 1.56, mage.root.position.z * 0.25 - 1.5);
+  camPos.set(mage.root.position.x * 0.45 + 0.58 + (Math.random() - 0.5) * sh, 1.92 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 3.60 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
 
