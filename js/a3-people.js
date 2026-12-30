@@ -248,6 +248,8 @@ function buildStaff(color) {
   return g;
 }
 
+export function setOutfitIndex(i) { OUTFIT_I = i | 0; }
+
 export function makePerson(cfg) {
   const o = Object.assign({
     shirt: 0x3f5d8c, pants: 0x1e2637, skin: 0xc99878, hair: 0x14100e,
