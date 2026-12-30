@@ -174,7 +174,7 @@ A3.init = function (canvas) {
   }
 
   // ---- walls (dark, far)
-  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xc9bda7, emissive: 0x8a785c, emissiveMap: wDiff, emissiveIntensity: 1.75, roughness: 1, metalness: 0.02 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xc9bda7, emissive: 0x7d6c53, emissiveMap: wDiff, emissiveIntensity: 1.30, roughness: 1, metalness: 0.02 });
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 8.5, 40, 1, true), wallMat);
   wall.position.y = 4.25;
   wall.material.side = THREE.BackSide;
@@ -192,6 +192,38 @@ A3.init = function (canvas) {
   }
   mer.castShadow = false; mer.receiveShadow = true;
   scene.add(mer);
+  const torchMat0 = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.75, metalness: 0.35 });
+  // ---- buttress ribs give the wall scale and parallax
+  const ribMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0x9a8d79, roughness: 1, metalness: 0.02 });
+  const ribs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 8.6, 0.8), ribMat, 24);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    v.set(Math.cos(a) * 16.62, 4.3, Math.sin(a) * 16.62);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a + Math.PI / 2);
+    mtx.compose(v, q, sc);
+    ribs.setMatrixAt(i, mtx);
+  }
+  ribs.receiveShadow = true;
+  scene.add(ribs);
+
+  // ---- hanging banners between the ribs
+  const banGeo = new THREE.PlaneGeometry(1.15, 3.1, 1, 1);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.31;
+    const bm = new THREE.Mesh(banGeo, new THREE.MeshStandardMaterial({
+      color: i % 2 ? 0x7c1f2c : 0x24406e, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide
+    }));
+    bm.position.set(Math.cos(a) * 16.45, 5.4, Math.sin(a) * 16.45);
+    bm.lookAt(0, 5.4, 0);
+    bm.castShadow = false;
+    scene.add(bm);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), torchMat0);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.set(Math.cos(a) * 16.45, 7.0, Math.sin(a) * 16.45);
+    rod.lookAt(0, 7.0, 0);
+    rod.rotateY(Math.PI / 2);
+    scene.add(rod);
+  }
 
   // ---- sky dome above the wall
   const skyCan = document.createElement('canvas'); skyCan.width = 64; skyCan.height = 256;
