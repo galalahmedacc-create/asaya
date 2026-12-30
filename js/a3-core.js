@@ -38,13 +38,13 @@ A3.init = function (canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   A3.renderer = renderer;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x2f2a52);
-  scene.fog = new THREE.FogExp2(0x3b3463, 0.042);
+  scene.background = new THREE.Color(0x171a2e);
+  scene.fog = new THREE.FogExp2(0x1d2340, 0.050);
   A3.scene = scene;
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
@@ -52,9 +52,9 @@ A3.init = function (canvas) {
   A3.camera = camera;
 
   // ---- lights
-  const hemi = new THREE.HemisphereLight(0xd6dcff, 0x6a5566, 1.0);
+  const hemi = new THREE.HemisphereLight(0xc8d6ff, 0x53483f, 0.85);
   scene.add(hemi);
-  scene.add(new THREE.AmbientLight(0xffe9d6, 0.5));
+  scene.add(new THREE.AmbientLight(0xffe4c8, 0.34));
 
   const moon = new THREE.DirectionalLight(0xdfe6ff, 1.45);
   moon.position.set(-7, 13, 6);
@@ -211,9 +211,12 @@ A3.init = function (canvas) {
     br.position.set(tx, 3.9, tz); br.lookAt(0, 3.9, 0); br.rotateX(Math.PI / 2);
     scene.add(br);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color: 0xffa050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    fl.scale.set(1.0, 1.4, 1);
+    fl.scale.set(0.55, 0.8, 1);
     fl.position.set(tx * 0.985, 4.7, tz * 0.985);
-    scene.add(fl);
+    const fl2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color: 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    fl2.scale.set(0.22, 0.34, 1);
+    fl2.position.copy(fl.position);
+    scene.add(fl, fl2);
   }
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.6;
@@ -235,7 +238,7 @@ A3.init = function (canvas) {
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({
       map: A3.texGlow, color: 0xff8a3a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
     }));
-    flame.scale.set(2.6, 3.4, 1);
+    flame.scale.set(1.7, 2.4, 1);
     flame.position.y = 4.1;
     const light = new THREE.PointLight(0xff8a3a, 30, 20, 2);
     light.position.set(0, 4.2, 0);
