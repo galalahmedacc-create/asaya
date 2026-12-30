@@ -1,8 +1,11 @@
-const CACHE = 'asaya-v3';
+const CACHE = 'asaya-v4';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/three.module.js', './js/GLTFLoader.js', './js/SkeletonUtils.js',
   './js/a3-core.js', './js/a3-people.js', './js/a3-game.js',
+  './js/EffectComposer.js', './js/RenderPass.js', './js/ShaderPass.js',
+  './js/UnrealBloomPass.js', './js/OutputPass.js', './js/Pass.js',
+  './js/MaskPass.js', './js/CopyShader.js', './js/LuminosityHighPassShader.js', './js/OutputShader.js',
   './assets/models/human.glb',
   './assets/tex/cobblestone_floor_08_diff_1k.jpg', './assets/tex/cobblestone_floor_08_nor_gl_1k.jpg',
   './assets/tex/cobblestone_floor_08_rough_1k.jpg',
