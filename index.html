@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
+<meta name="theme-color" content="#08070f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="عصاية">
+<meta name="description" content="لعبة ضرب بالعصاية السحرية">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<title>عصاية</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hpwrap">
+        <div class="hpbar"><i id="hpfill"></i></div>
+        <span id="hptext">100</span>
+      </div>
+      <div class="wavebox"><small>موجة</small><b id="waveNum">1</b></div>
+      <div class="essbox"><b id="essNum">0</b><small>شرارات</small></div>
+    </div>
+    <div id="combo" class="combo"><b id="comboNum">0</b><span>ضربات ورا بعض</span></div>
+  </div>
+
+  <button id="novaBtn" aria-label="انفجار">
+    <span class="nova-ring" id="novaRing"></span>
+    <span class="nova-core"><b>انفجار</b></span>
+  </button>
+
+  <div id="joy"><i></i></div>
+  <div id="banner"></div>
+  <div id="hint"></div>
+
+  <section id="menu" class="screen show">
+    <div class="brand">
+      <div class="brand-glow"></div>
+      <h1>عصاية</h1>
+      <p class="tag">اضرب بالعصاية… واكسر الموجات</p>
+    </div>
+    <div class="stats3">
+      <div><b id="menuBest">0</b><small>أعلى موجة</small></div>
+      <div><b id="menuEss">0</b><small>شرارات</small></div>
+      <div><b id="menuStaff">النار</b><small>عصايتك</small></div>
+    </div>
+    <div class="menu-btns">
+      <button id="playBtn" class="btn primary">ابدأ اللعب</button>
+      <button id="shopBtn" class="btn">الخزنة</button>
+    </div>
+    <p class="tip">اسحب بصباعك على الشاشة عشان تضرب. الضربة الطويلة أقوى، والضربات اللي ورا بعض بتزوّد الضرر.</p>
+  </section>
+
+  <section id="shop" class="screen">
+    <div class="shop-head">
+      <h2>الخزنة</h2>
+      <p class="sub">كل عصاية ليها إحساسها وضررها. اختار اللي يعجبك.</p>
+      <div class="ess-pill"><b id="shopEss">0</b> شرارة</div>
+    </div>
+    <div id="staffList" class="staff-list"></div>
+    <button id="shopBack" class="btn">رجوع</button>
+  </section>
+
+  <section id="over" class="screen">
+    <h2 id="overTitle">المعركة خلصت</h2>
+    <p class="sub" id="overSub">قوم وجرّب تاني، العصاية لسه في إيدك.</p>
+    <div class="stats3">
+      <div><b id="overWave">0</b><small>وصلت لموجة</small></div>
+      <div><b id="overEss">0</b><small>شرارات كسبتها</small></div>
+      <div><b id="overBest">0</b><small>أعلى موجة</small></div>
+    </div>
+    <div class="menu-btns">
+      <button id="retryBtn" class="btn primary">جرّب تاني</button>
+      <button id="menuBtn2" class="btn">القائمة</button>
+    </div>
+  </section>
+</div>
+<script src="js/gl.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/fx.js"></script>
+
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
