@@ -43,8 +43,8 @@ A3.init = function (canvas) {
   A3.renderer = renderer;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x171a2e);
-  scene.fog = new THREE.FogExp2(0x1d2340, 0.050);
+  scene.background = new THREE.Color(0x22243a);
+  scene.fog = new THREE.FogExp2(0x3a3a55, 0.045);
   A3.scene = scene;
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
@@ -174,11 +174,24 @@ A3.init = function (canvas) {
   }
 
   // ---- walls (dark, far)
-  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xbdb4dc, emissive: 0x8f7fc0, emissiveMap: wDiff, emissiveIntensity: 2.4, roughness: 1, metalness: 0.02 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xc9bda7, emissive: 0x8a785c, emissiveMap: wDiff, emissiveIntensity: 1.75, roughness: 1, metalness: 0.02 });
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 8.5, 40, 1, true), wallMat);
   wall.position.y = 4.25;
   wall.material.side = THREE.BackSide;
   scene.add(wall);
+  // crenellations: alternating merlons along the wall crown
+  const merGeo = new THREE.BoxGeometry(1.05, 0.95, 0.7);
+  const mer = new THREE.InstancedMesh(merGeo, wallMat, 40);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    v.set(Math.cos(a) * 16.85, 8.55, Math.sin(a) * 16.85);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a + Math.PI / 2);
+    mtx.compose(v, q, sc);
+    mer.setMatrixAt(i, mtx);
+  }
+  mer.castShadow = false; mer.receiveShadow = true;
+  scene.add(mer);
 
   // ---- sky dome above the wall
   const skyCan = document.createElement('canvas'); skyCan.width = 64; skyCan.height = 256;
