@@ -9,7 +9,7 @@ import { A3 } from './a3-core.js';
 let BODY = null;
 let SRC = null;
 const MENS = {};
-const OUTFITS = ['Casual', 'Casual2', 'Worker', 'Farmer', 'Punk', 'Suit', 'W_Casual', 'W_Formal', 'W_Worker', 'W_Witch', 'W_Adventurer'];
+const OUTFITS = ['Casual', 'Casual2', 'Worker', 'Farmer', 'Punk', 'Suit', 'W_Casual', 'W_Formal', 'W_Worker', 'W_Witch', 'W_Adventurer', 'Adventurer', 'King'];
 const CLIPS = {};
 const RT_MAP = {
   spine_01: 'Abdomen', spine_02: 'Torso', spine_03: 'Chest',
@@ -385,7 +385,7 @@ export function animateWalk(h, phase, speed) {
   else { h.play('Idle'); h.state = 'idle'; }
 }
 
-export function playAttack(h) { h.play('Punch', { once: true, restart: true, timeScale: 1.25 }); h.state = 'attack'; }
+export function playAttack(h) { h.play('Sword', { once: true, restart: true, timeScale: 1.15 }); h.state = 'attack'; }
 export function playDeath(h) { h.play('Death', { once: true, restart: true, timeScale: 1 }); h.state = 'dead'; }
 export function playHit(h) { h.play('Hit', { once: true, restart: true, timeScale: 1.6 }); }
 
