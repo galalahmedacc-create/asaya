@@ -207,7 +207,7 @@ export function makePerson(cfg) {
       if (m.material && m.material.map && m.material.map.colorSpace === undefined) m.material.map.colorSpace = THREE.SRGBColorSpace;
       if (m.material && m.material.name && m.material.name.indexOf('Superhero') >= 0) {
         m.material.color = new THREE.Color(o.skin).lerp(new THREE.Color(0xffffff), 0.62);
-        m.material.roughness = 0.72;
+        m.material.roughness = 0.9;
       }
     }
   });
