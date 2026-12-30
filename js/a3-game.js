@@ -25,6 +25,7 @@ const S = {
 window.__g = S;
 window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
+window.__player = () => mage;
 window.__snap = () => { if (A3.composer) A3.composer.render(); else A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
 
 /* ---------------- player ---------------- */
