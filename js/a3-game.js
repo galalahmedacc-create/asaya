@@ -26,6 +26,7 @@ window.__g = S;
 window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
 window.__player = () => mage;
+window.__scene = () => A3.scene;
 window.__spawnO = (kind, outfit) => { setOutfitIndex(outfit); return spawnEnemy(kind); };
 window.__start = () => { try { startRun(); return 'ok'; } catch (e) { return 'ERR ' + (e && e.message); } };
 window.__snap = () => { if (A3.composer) A3.composer.render(); else A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
