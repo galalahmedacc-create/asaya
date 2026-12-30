@@ -2,7 +2,12 @@ const CACHE = 'asaya-v4';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/three.module.js', './js/GLTFLoader.js', './js/SkeletonUtils.js',
-  './js/a3-core.js', './js/a3-people.js', './js/a3-game.js',
+  './js/a3-core.js', './js/a3-people.js', './js/a3-game.js', './js/a3-props.js',
+  './assets/props/MarketStand_1.glb', './assets/props/MarketStand_2.glb', './assets/props/Barrel.glb',
+  './assets/props/Crate.glb', './assets/props/Bags.glb', './assets/props/Cart.glb', './assets/props/Bench_1.glb',
+  './assets/props/Bonfire_Lit.glb', './assets/props/Well.glb', './assets/props/Banner.glb',
+  './assets/props/Dummy.glb', './assets/props/Target.glb', './assets/props/WindowGothic.glb',
+  './assets/props/WoodenTorch.glb',
   './js/EffectComposer.js', './js/RenderPass.js', './js/ShaderPass.js',
   './js/UnrealBloomPass.js', './js/OutputPass.js', './js/Pass.js',
   './js/MaskPass.js', './js/CopyShader.js', './js/LuminosityHighPassShader.js', './js/OutputShader.js',
