@@ -34,24 +34,24 @@ A3.init = function (canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.45;
+  renderer.toneMappingExposure = 1.7;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   A3.renderer = renderer;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07050d);
-  scene.fog = new THREE.FogExp2(0x0d0a1a, 0.028);
+  scene.background = new THREE.Color(0x121026);
+  scene.fog = new THREE.FogExp2(0x171327, 0.016);
   A3.scene = scene;
 
-  const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 120);
-  camera.position.set(0, 4.9, 7.6);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
+  camera.position.set(1.7, 2.9, 4.4);
   A3.camera = camera;
 
   // ---- lights
-  const hemi = new THREE.HemisphereLight(0x9aa6f0, 0x2e2340, 2.1);
+  const hemi = new THREE.HemisphereLight(0xb6c2ff, 0x4a3a58, 3.0);
   scene.add(hemi);
 
-  const moon = new THREE.DirectionalLight(0xc3cdff, 2.1);
+  const moon = new THREE.DirectionalLight(0xd4dcff, 2.8);
   moon.position.set(-7, 13, 6);
   moon.castShadow = true;
   moon.shadow.mapSize.set(512, 512);
@@ -63,9 +63,21 @@ A3.init = function (canvas) {
   scene.add(moon);
   A3.moon = moon;
 
-  A3.rim = new THREE.DirectionalLight(0xff8a4a, 0.9);
+  A3.rim = new THREE.DirectionalLight(0xff8a4a, 1.15);
   A3.rim.position.set(6, 4, -8);
   scene.add(A3.rim);
+
+  const key = new THREE.DirectionalLight(0xfff0dc, 1.35);
+  key.position.set(4, 6, 7);
+  scene.add(key);
+
+  // soft pool of moonlight over the arena so people read against the floor
+  const pool = new THREE.PointLight(0xc2ccff, 40, 28, 2);
+  pool.position.set(0, 8.5, 2.5);
+  scene.add(pool);
+  const fill = new THREE.PointLight(0xffb27a, 8, 18, 2);
+  fill.position.set(0, 2.2, 6.5);
+  scene.add(fill);
 
   // ---- textures
   A3.texGlow = radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)');
@@ -98,7 +110,7 @@ A3.init = function (canvas) {
   stone.repeat.set(6, 6);
 
   // ---- floor
-  const floorMat = new THREE.MeshStandardMaterial({ map: stone, color: 0x9a94b8, roughness: 0.9, metalness: 0.05 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: stone, color: 0xc8c2dc, roughness: 0.8, metalness: 0.05 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -113,7 +125,7 @@ A3.init = function (canvas) {
   scene.add(ring);
 
   // ---- hall: columns
-  const colMat = new THREE.MeshStandardMaterial({ color: 0x4a4358, roughness: 0.85, metalness: 0.08 });
+  const colMat = new THREE.MeshStandardMaterial({ color: 0x7b7396, roughness: 0.85, metalness: 0.08 });
   const colGeo = new THREE.CylinderGeometry(0.75, 0.9, 11, 14);
   const capGeo = new THREE.BoxGeometry(2.2, 0.5, 2.2);
   const columns = [];
@@ -156,7 +168,7 @@ A3.init = function (canvas) {
     const light = new THREE.PointLight(0xff8a3a, 30, 20, 2);
     light.position.set(0, 4.2, 0);
     g.add(pole, bowl, flame, light);
-    g.position.set(s * 7.6, 0, -3.4);
+    g.position.set(s * 5.6, 0, -1.2);
     scene.add(g);
     A3.braziers.push({ group: g, flame, light, base: 30 });
   }
@@ -171,7 +183,7 @@ A3.init = function (canvas) {
   pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   pGeo.setAttribute('size', new THREE.BufferAttribute(siz, 1));
   const pMat = new THREE.PointsMaterial({
-    size: 0.5, map: A3.texGlow, vertexColors: true, transparent: true,
+    size: 0.32, map: A3.texGlow, vertexColors: true, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, opacity: 0.95
   });
   const points = new THREE.Points(pGeo, pMat);
