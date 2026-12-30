@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 import { A3 } from './a3-core.js';
-import { loadCharacters, makePerson, animateWalk, playAttack, playDeath, playHit } from './a3-people.js';
+import { loadCharacters, makePerson, animateWalk, playAttack, playDeath, playHit, setOutfitIndex } from './a3-people.js';
 import { loadProps } from './a3-props.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,6 +26,7 @@ window.__g = S;
 window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
 window.__player = () => mage;
+window.__spawnO = (kind, outfit) => { setOutfitIndex(outfit); return spawnEnemy(kind); };
 window.__start = () => { try { startRun(); return 'ok'; } catch (e) { return 'ERR ' + (e && e.message); } };
 window.__snap = () => { if (A3.composer) A3.composer.render(); else A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
 
@@ -462,8 +463,8 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.25 + 0.12, 1.15, mage.root.position.z * 0.25 - 2.6);
-  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 2.75 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.3 + (Math.random() - 0.5) * sh);
+  camTarget.set(mage.root.position.x * 0.25 + 0.34, 1.40, mage.root.position.z * 0.25 - 1.5);
+  camPos.set(mage.root.position.x * 0.45 + 0.58 + (Math.random() - 0.5) * sh, 2.35 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 3.75 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
 
