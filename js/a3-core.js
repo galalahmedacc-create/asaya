@@ -1,0 +1,238 @@
+import * as THREE from './three.module.js';
+
+export const A3 = {};
+
+A3.colors = {
+  fire: 0xff4a1e,
+  ice: 0x36b6ff,
+  bolt: 0x9a7bff,
+  shadow: 0x3ddc84
+};
+
+function tex(draw, w = 256, h = 256) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function radialTex(inner, outer) {
+  return tex((x, w, h) => {
+    const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, inner);
+    g.addColorStop(0.35, inner);
+    g.addColorStop(1, outer);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, 128, 128);
+}
+
+A3.init = function (canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.45;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  A3.renderer = renderer;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07050d);
+  scene.fog = new THREE.FogExp2(0x0d0a1a, 0.028);
+  A3.scene = scene;
+
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 120);
+  camera.position.set(0, 4.9, 7.6);
+  A3.camera = camera;
+
+  // ---- lights
+  const hemi = new THREE.HemisphereLight(0x9aa6f0, 0x2e2340, 2.1);
+  scene.add(hemi);
+
+  const moon = new THREE.DirectionalLight(0xc3cdff, 2.1);
+  moon.position.set(-7, 13, 6);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(512, 512);
+  moon.shadow.camera.left = -14; moon.shadow.camera.right = 14;
+  moon.shadow.camera.top = 14; moon.shadow.camera.bottom = -14;
+  moon.shadow.camera.near = 1; moon.shadow.camera.far = 40;
+  moon.shadow.bias = -0.0016;
+  moon.shadow.normalBias = 0.03;
+  scene.add(moon);
+  A3.moon = moon;
+
+  A3.rim = new THREE.DirectionalLight(0xff8a4a, 0.9);
+  A3.rim.position.set(6, 4, -8);
+  scene.add(A3.rim);
+
+  // ---- textures
+  A3.texGlow = radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)');
+  A3.texSoft = radialTex('rgba(255,255,255,0.75)', 'rgba(255,255,255,0)');
+
+  const stone = tex((x, w, h) => {
+    x.fillStyle = '#171320'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) {
+      const v = Math.random();
+      x.fillStyle = 'rgba(' + (v < 0.5 ? '255,255,255,' : '0,0,0,') + (Math.random() * 0.06) + ')';
+      const s = 1 + Math.random() * 3;
+      x.fillRect(Math.random() * w, Math.random() * h, s, s);
+    }
+    // slabs
+    x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 3;
+    for (let i = 0; i <= 4; i++) {
+      x.beginPath(); x.moveTo(0, i * h / 4); x.lineTo(w, i * h / 4); x.stroke();
+      x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, h); x.stroke();
+    }
+    x.strokeStyle = 'rgba(160,150,190,0.07)'; x.lineWidth = 1.5;
+    for (let i = 0; i < 40; i++) {
+      x.beginPath();
+      let px = Math.random() * w, py = Math.random() * h;
+      x.moveTo(px, py);
+      for (let k = 0; k < 4; k++) { px += (Math.random() - 0.5) * 40; py += (Math.random() - 0.5) * 40; x.lineTo(px, py); }
+      x.stroke();
+    }
+  }, 512, 512);
+  stone.wrapS = stone.wrapT = THREE.RepeatWrapping;
+  stone.repeat.set(6, 6);
+
+  // ---- floor
+  const floorMat = new THREE.MeshStandardMaterial({ map: stone, color: 0x9a94b8, roughness: 0.9, metalness: 0.05 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // arena ring inlay
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(11.2, 11.7, 64),
+    new THREE.MeshBasicMaterial({ color: 0x8f6a3a, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
+  scene.add(ring);
+
+  // ---- hall: columns
+  const colMat = new THREE.MeshStandardMaterial({ color: 0x4a4358, roughness: 0.85, metalness: 0.08 });
+  const colGeo = new THREE.CylinderGeometry(0.75, 0.9, 11, 14);
+  const capGeo = new THREE.BoxGeometry(2.2, 0.5, 2.2);
+  const columns = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const r = 13.2;
+    const g = new THREE.Group();
+    const c = new THREE.Mesh(colGeo, colMat);
+    c.position.y = 5.5; c.castShadow = true; c.receiveShadow = true;
+    const cap = new THREE.Mesh(capGeo, colMat);
+    cap.position.y = 10.8; cap.castShadow = true;
+    g.add(c, cap);
+    g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    scene.add(g);
+    columns.push(g);
+  }
+
+  // ---- walls (dark, far)
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x241d33, roughness: 1 });
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 18, 32, 1, true), wallMat);
+  wall.position.y = 9;
+  wall.material.side = THREE.BackSide;
+  scene.add(wall);
+
+  // ---- braziers with fire light
+  A3.braziers = [];
+  const bowlGeo = new THREE.CylinderGeometry(0.6, 0.35, 0.5, 12);
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b2118, roughness: 0.6, metalness: 0.5 });
+  for (const s of [-1, 1]) {
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 3.4, 8), ironMat);
+    pole.position.y = 1.7; pole.castShadow = true;
+    const bowl = new THREE.Mesh(bowlGeo, ironMat);
+    bowl.position.y = 3.5; bowl.castShadow = true;
+    const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: A3.texGlow, color: 0xff8a3a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    flame.scale.set(2.6, 3.4, 1);
+    flame.position.y = 4.1;
+    const light = new THREE.PointLight(0xff8a3a, 30, 20, 2);
+    light.position.set(0, 4.2, 0);
+    g.add(pole, bowl, flame, light);
+    g.position.set(s * 7.6, 0, -3.4);
+    scene.add(g);
+    A3.braziers.push({ group: g, flame, light, base: 30 });
+  }
+
+  // ---- particles (pooled points)
+  const pGeo = new THREE.BufferGeometry();
+  const MAXP = 1200;
+  const pos = new Float32Array(MAXP * 3);
+  const col = new Float32Array(MAXP * 3);
+  const siz = new Float32Array(MAXP);
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  pGeo.setAttribute('size', new THREE.BufferAttribute(siz, 1));
+  const pMat = new THREE.PointsMaterial({
+    size: 0.5, map: A3.texGlow, vertexColors: true, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, opacity: 0.95
+  });
+  const points = new THREE.Points(pGeo, pMat);
+  points.frustumCulled = false;
+  scene.add(points);
+  A3.points = points;
+  A3.parts = { n: MAXP, pos, col, siz, live: [] };
+
+  A3.resize = function () {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  A3.resize();
+  window.addEventListener('resize', A3.resize);
+  return A3;
+};
+
+/* particle helpers */
+A3.burst = function (v, n, color, opt) {
+  opt = opt || {};
+  const P = A3.parts;
+  const c = new THREE.Color(color);
+  for (let i = 0; i < n; i++) {
+    if (P.live.length >= P.n) P.live.shift();
+    const sp = (opt.speed || 4) * (0.4 + Math.random());
+    const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() * (opt.up || 1), Math.random() - 0.5).normalize();
+    P.live.push({
+      p: v.clone(),
+      v: dir.multiplyScalar(sp).add(opt.base || new THREE.Vector3()),
+      life: (opt.life || 0.7) * (0.6 + Math.random() * 0.8),
+      t: 0,
+      s: (opt.size || 0.5) * (0.5 + Math.random()),
+      c: c.clone().offsetHSL((Math.random() - 0.5) * 0.04, 0, (Math.random() - 0.5) * 0.1),
+      g: opt.gravity == null ? -9 : opt.gravity
+    });
+  }
+};
+
+A3.updateParticles = function (dt) {
+  const P = A3.parts;
+  const pos = P.pos, col = P.col, siz = P.siz;
+  let i = 0;
+  for (let k = P.live.length - 1; k >= 0; k--) {
+    const p = P.live[k];
+    p.t += dt;
+    if (p.t >= p.life) { P.live.splice(k, 1); continue; }
+    p.v.y += p.g * dt;
+    p.v.multiplyScalar(1 - 1.6 * dt);
+    p.p.addScaledVector(p.v, dt);
+  }
+  for (const p of P.live) {
+    const k = 1 - p.t / p.life;
+    pos[i * 3] = p.p.x; pos[i * 3 + 1] = p.p.y; pos[i * 3 + 2] = p.p.z;
+    col[i * 3] = p.c.r * k; col[i * 3 + 1] = p.c.g * k; col[i * 3 + 2] = p.c.b * k;
+    siz[i] = p.s * (0.4 + k * 0.9);
+    i++;
+  }
+  A3.points.geometry.setDrawRange(0, i);
+  A3.points.geometry.attributes.position.needsUpdate = true;
+  A3.points.geometry.attributes.color.needsUpdate = true;
+  A3.points.geometry.attributes.size.needsUpdate = true;
+};
