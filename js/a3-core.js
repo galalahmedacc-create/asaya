@@ -52,23 +52,23 @@ A3.init = function (canvas) {
   A3.camera = camera;
 
   // ---- lights
-  const hemi = new THREE.HemisphereLight(0xc8d6ff, 0x53483f, 0.85);
+  const hemi = new THREE.HemisphereLight(0xc8d6ff, 0x53483f, 0.62);
   scene.add(hemi);
-  scene.add(new THREE.AmbientLight(0xffe4c8, 0.34));
+  scene.add(new THREE.AmbientLight(0xffe4c8, 0.2));
 
   const moon = new THREE.DirectionalLight(0xdfe6ff, 1.45);
   moon.position.set(-7, 13, 6);
   moon.castShadow = true;
-  moon.shadow.mapSize.set(512, 512);
-  moon.shadow.camera.left = -14; moon.shadow.camera.right = 14;
-  moon.shadow.camera.top = 14; moon.shadow.camera.bottom = -14;
+  moon.shadow.mapSize.set(1024, 1024);
+  moon.shadow.camera.left = -11; moon.shadow.camera.right = 11;
+  moon.shadow.camera.top = 11; moon.shadow.camera.bottom = -11;
   moon.shadow.camera.near = 1; moon.shadow.camera.far = 40;
   moon.shadow.bias = -0.0016;
   moon.shadow.normalBias = 0.03;
   scene.add(moon);
   A3.moon = moon;
 
-  A3.rim = new THREE.DirectionalLight(0xffa870, 0.55);
+  A3.rim = new THREE.DirectionalLight(0xffa870, 0.95);
   A3.rim.position.set(6, 4, -8);
   scene.add(A3.rim);
 
