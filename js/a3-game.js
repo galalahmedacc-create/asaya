@@ -454,12 +454,12 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.25 + 0.2, 1.35, mage.root.position.z * 0.25 - 0.5);
-  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 3.2 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.8 + (Math.random() - 0.5) * sh);
+  camTarget.set(mage.root.position.x * 0.25 + 0.12, 1.02, mage.root.position.z * 0.25 - 2.2);
+  camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 2.7 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.3 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
 
-  A3.renderer.render(A3.scene, A3.camera);
+  if (A3.composer) A3.composer.render(); else A3.renderer.render(A3.scene, A3.camera);
 
   // adaptive resolution
   S.fpsAcc += dt; S.fpsN++;
