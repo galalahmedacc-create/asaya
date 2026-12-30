@@ -1,7 +1,12 @@
-const CACHE = 'asaya-v2';
+const CACHE = 'asaya-v3';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './js/three.module.js', './js/a3-core.js', './js/a3-people.js', './js/a3-game.js',
+  './js/three.module.js', './js/GLTFLoader.js', './js/SkeletonUtils.js',
+  './js/a3-core.js', './js/a3-people.js', './js/a3-game.js',
+  './assets/models/human.glb',
+  './assets/tex/cobblestone_floor_08_diff_1k.jpg', './assets/tex/cobblestone_floor_08_nor_gl_1k.jpg',
+  './assets/tex/cobblestone_floor_08_rough_1k.jpg',
+  './assets/tex/wall_diff_1k.jpg', './assets/tex/wall_nor_1k.jpg',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-180.png'
 ];
