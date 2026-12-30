@@ -8,11 +8,16 @@ const NAMES = [
   'Bench_1', 'Bonfire_Lit', 'Well', 'Banner', 'Dummy', 'Target', 'WindowGothic', 'WoodenTorch'
 ];
 
+const BUILDINGS = [
+  'LargeSquareTower', 'PointyTower', 'WatchTowerWRoof', 'LargeSimpleTower',
+  'LargeTower', 'TallWall', 'WallBricks', 'Simpletower'
+];
+
 const lib = {};
 
 export async function loadProps() {
   const loader = new GLTFLoader();
-  await Promise.all(NAMES.map(async (n) => {
+  await Promise.all(NAMES.concat(BUILDINGS).map(async (n) => {
     try {
       const g = await loader.loadAsync('assets/props/' + n + '.glb');
       g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -58,10 +63,46 @@ export async function loadProps() {
   ];
   for (const c of clutter) put(c[0], c[1], c[2], c[3], 1);
 
-  // banners high on the far wall
-  for (let i = 0; i < 7; i++) {
-    const a = -2.55 + i * 0.28;
-    put('Banner', Math.cos(a) * 16.2, Math.sin(a) * 16.2, -a + Math.PI / 2, 1.9, 4.6, i % 2 ? 0x8e2434 : 0x2f4b7a);
+  // ---- skyline: real building models outside the wall, sized by their own bounds
+  const box = new THREE.Box3(), sz = new THREE.Vector3();
+  const skyline = [
+    // name, angle (rad), radius, target height, tint
+    ['LargeSquareTower', -2.62, 24.0, 13.0, 0x8f8577],
+    ['PointyTower',      -2.28, 26.0, 15.0, 0x9a8f80],
+    ['WatchTowerWRoof',  -1.92, 22.5, 11.0, 0x8a8175],
+    ['LargeTower',       -1.52, 25.0, 13.5, 0x958b7c],
+    ['Simpletower',      -1.12, 22.0, 10.0, 0x8f8577],
+    ['LargeSimpleTower', -0.70, 24.5, 12.5, 0x9a8f80],
+    ['LargeSquareTower', -0.28, 26.5, 14.0, 0x8a8175],
+    ['PointyTower',       0.16, 23.5, 15.0, 0x958b7c],
+    ['WatchTowerWRoof',   0.56, 22.8, 11.0, 0x8f8577],
+    ['LargeTower',        0.96, 25.5, 13.0, 0x9a8f80]
+  ];
+  for (const [name, a, r, h, tint] of skyline) {
+    const src = lib[name];
+    if (!src) continue;
+    const o = src.clone(true);
+    box.setFromObject(o); box.getSize(sz);
+    const k = h / Math.max(0.001, sz.y);
+    o.scale.setScalar(k);
+    o.position.set(Math.cos(a) * r, -0.4, Math.sin(a) * r);
+    o.rotation.y = -a + Math.PI;
+    o.traverse((m) => {
+      if (m.isMesh) {
+        m.castShadow = false; m.receiveShadow = false;
+        m.material = m.material.clone();
+        if (m.material.color) m.material.color.multiplyScalar(0.42);
+        m.material.fog = true;
+      }
+    });
+    A3.scene.add(o);
+  }
+
+  // banners on poles at ground level, flanking the arena
+  for (let i = 0; i < 4; i++) {
+    const side = i < 2 ? -1 : 1;
+    const z = i % 2 === 0 ? -9.4 : 2.2;
+    put('Banner', side * 13.6, z, side > 0 ? -0.5 : 0.5, 1.6, 0.2, i % 2 ? 0x8e2434 : 0x2f4b7a);
   }
   // warm light over the market so the props read
   for (const l of [[-6.5, -8.0], [2.0, -9.0], [9.0, -6.0]]) {
