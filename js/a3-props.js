@@ -59,7 +59,10 @@ export async function loadProps() {
     ['Crate', 4.4, -8.0, 0.5], ['Bags', 8.0, -7.2, 0.2], ['Barrel', 8.8, -6.4, 0.7],
     ['Bench_1', -9.2, -1.6, 0.45], ['Bench_1', 9.4, -1.2, -0.5],
     ['Target', -11.4, -8.8, 0.35], ['Dummy', 11.6, -8.4, -0.35],
-    ['WoodenTorch', -8.6, -6.0, 0], ['WoodenTorch', 8.4, -5.6, 0]
+    ['WoodenTorch', -8.6, -6.0, 0], ['WoodenTorch', 8.4, -5.6, 0],
+    // foreground clutter near the camera, so the frame has depth layers
+    ['Barrel', 2.85, 1.9, 0.35], ['Crate', 3.6, 2.5, 0.55], ['Bags', 2.3, 2.75, 0.65],
+    ['Crate', -2.9, 2.15, 0.85], ['Barrel', -3.45, 1.45, 0.25], ['Crate', -2.35, 2.85, 0.45]
   ];
   for (const c of clutter) put(c[0], c[1], c[2], c[3], 1);
 
