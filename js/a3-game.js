@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 import { A3 } from './a3-core.js';
-import { makeHuman, animateWalk, makeWeapon } from './a3-people.js';
+import { loadCharacters, makePerson, animateWalk, playAttack, playDeath, playHit } from './a3-people.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -24,24 +24,38 @@ const S = {
 window.__g = S;
 window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
+window.__snap = () => { A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
 
 /* ---------------- player ---------------- */
-const mage = makeHuman({ shirt: 0x2b3550, pants: 0x151a26, hair: 0x120e0c, skin: 0x8a5f42, accent: ELEM.fire.c, weapon: 'staff' });
-A3.scene.add(mage.root);
-mage.root.position.set(0, 0, 0);
-const P = { pos: mage.root.position, yaw: Math.PI, r: 0.5, speed: 4.4, invuln: 0, walk: 0 };
-const staffLight = mage.weapon.userData.light;
-const staffGem = mage.weapon.userData.gem;
-const staffHalo = mage.weapon.userData.halo;
+let mage = null;
+const P = { pos: new THREE.Vector3(), yaw: Math.PI, r: 0.5, speed: 4.4, invuln: 0, walk: 0 };
+let staffLight, staffGem, staffHalo;
+
+async function boot() {
+  try {
+    await loadCharacters();
+  } catch (e) {
+    console.error('character load failed', e);
+  }
+  mage = makePerson({ shirt: 0x4e6394, pants: 0x22293a, hair: 0x14100e, skin: 0x9c6a44, accent: ELEM.fire.c, weapon: 'staff' });
+  A3.scene.add(mage.root);
+  mage.root.position.set(0, 0, 0);
+  P.pos = mage.root.position;
+  staffLight = mage.weapon.userData.light;
+  staffGem = mage.weapon.userData.gem;
+  staffHalo = mage.weapon.userData.halo;
+  setElem(save.elem);
+  hud();
+}
 
 function setElem(id) {
   S.elem = id;
   const c = ELEM[id].c;
+  if (!mage) return;
   staffGem.material.color.setHex(c);
   staffGem.material.emissive.setHex(c);
   staffHalo.material.color.setHex(c);
   staffLight.color.setHex(c);
-  mage.eyes.material.color.setHex(0x0a0a0c);
 }
 
 /* ---------------- trail ribbon ---------------- */
@@ -76,16 +90,16 @@ const baseWorld = new THREE.Vector3();
 
 /* ---------------- enemies ---------------- */
 const ENEMY_KINDS = {
-  thug: { hp: 44, spd: 2.0, dmg: 9, ess: 8, scale: 1.0, weapon: 'club', shirt: 0x3a2f28, pants: 0x1b2436, accent: 0xff8a3a, hair: 0x120e0c },
-  fighter: { hp: 72, spd: 2.6, dmg: 13, ess: 12, scale: 1.06, weapon: 'club', shirt: 0x53303c, pants: 0x14181f, accent: 0xff4a4a, hair: 0x0e0b0a },
-  staffer: { hp: 58, spd: 2.2, dmg: 11, ess: 10, scale: 1.0, weapon: 'staff', shirt: 0x24323c, pants: 0x101821, accent: 0x5ad0ff, hair: 0x1a1210 },
-  boss: { hp: 400, spd: 1.8, dmg: 20, ess: 150, scale: 1.4, weapon: 'staff', shirt: 0x2a1420, pants: 0x0d0f16, accent: 0xff3d1a, hair: 0x0a0808 }
+  thug: { hp: 44, spd: 2.0, dmg: 9, ess: 8, scale: 1.0, weapon: 'club', shirt: 0x8a6640, pants: 0x232f42, accent: 0xff8a3a, hair: 0x120e0c, skin: 0x8a5a38 },
+  fighter: { hp: 72, spd: 2.6, dmg: 13, ess: 12, scale: 1.06, weapon: 'club', shirt: 0x9c3c46, pants: 0x1c2230, accent: 0xff4a4a, hair: 0x0e0b0a, skin: 0x9c6a44 },
+  staffer: { hp: 58, spd: 2.2, dmg: 11, ess: 10, scale: 1.0, weapon: 'staff', shirt: 0x3f6e80, pants: 0x18242e, accent: 0x5ad0ff, hair: 0x1a1210, skin: 0x7a4f33 },
+  boss: { hp: 400, spd: 1.8, dmg: 20, ess: 150, scale: 1.35, weapon: 'staff', shirt: 0x6a2230, pants: 0x10131c, accent: 0xff3d1a, hair: 0x0a0808, skin: 0x6b4229 }
 };
 
 function spawnEnemy(kind) {
   const d = ENEMY_KINDS[kind];
-  const h = makeHuman({
-    shirt: d.shirt, pants: d.pants, hair: d.hair, skin: 0x7a5540, accent: d.accent,
+  const h = makePerson({
+    shirt: d.shirt, pants: d.pants, hair: d.hair, skin: d.skin, accent: d.accent,
     weapon: d.weapon, scale: d.scale
   });
   const a = Math.random() * Math.PI * 2;
@@ -111,6 +125,7 @@ function swingDamage(e, dmg, dirX, dirZ, crit) {
   e.hp -= dmg;
   e.flash = 0.16;
   e.stagger = 0.18;
+  playHit(e.h);
   e.vx += dirX * 5.5; e.vz += dirZ * 5.5;
   const hitPos = e.h.root.position.clone().setY(1.3);
   A3.burst(hitPos, crit ? 30 : 20, el.c, { speed: crit ? 12 : 9, life: 0.5, size: 0.26, gravity: -8, up: 1.4 });
@@ -141,6 +156,7 @@ function swingDamage(e, dmg, dirX, dirZ, crit) {
 function killEnemy(e) {
   if (e.dead) return;
   e.dead = true; e.dieT = 0;
+  playDeath(e.h);
   S.kills++; S.runEss += e.ess;
   A3.burst(e.h.root.position.clone().setY(1.2), 40, ELEM[S.elem].c, { speed: 10, life: 0.7, size: 0.28, gravity: -9 });
   ringAt(e.h.root.position.clone(), ELEM[S.elem].c, 2.4);
@@ -183,6 +199,7 @@ function doSwing(dirX, dirZ, tap, len) {
   trail.visible = true;
   trailMat.color.setHex(el.c);
   staffLight.intensity = 7;
+  playAttack(mage);
   swingSound(S.elem);
   if (navigator.vibrate) navigator.vibrate(8);
 }
@@ -195,9 +212,7 @@ function updateSwing(dt) {
   const cur = a0 + (a1 - a0) * Math.pow(k, 0.62);
   // pose: body turns, arm sweeps
   mage.root.rotation.y = cur;
-  mage.armR.rotation.x = -1.5 + 2.2 * k;
-  mage.armR.rotation.z = -0.5 + 1.0 * Math.sin(k * Math.PI);
-  mage.body.rotation.z = Math.sin(k * Math.PI) * 0.22;
+
 
   // trail points from staff tip
   mage.weapon.updateWorldMatrix(true, false);
@@ -289,9 +304,6 @@ function updatePlayer(dt) {
   if (!swing) {
     animateWalk(mage, P.walk, mag > 0.08 ? 1 : 0.15);
     mage.root.rotation.y += ((P.yaw - mage.root.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 12);
-    mage.armR.rotation.x += (-0.35 - mage.armR.rotation.x) * Math.min(1, dt * 10);
-    mage.armR.rotation.z += (-0.12 - mage.armR.rotation.z) * Math.min(1, dt * 10);
-    mage.body.rotation.z += (0 - mage.body.rotation.z) * Math.min(1, dt * 10);
   }
   staffLight.intensity += (4.2 - staffLight.intensity) * Math.min(1, dt * 8);
 }
@@ -303,9 +315,7 @@ function updateEnemies(dt) {
     const root = e.h.root;
     if (e.dead) {
       e.dieT += dt;
-      root.rotation.z = Math.min(Math.PI / 2, e.dieT * 4);
-      root.position.y = -Math.max(0, (e.dieT - 0.6)) * 0.8;
-      if (e.dieT > 1.4) { A3.scene.remove(root); S.enemies.splice(i, 1); }
+      if (e.dieT > 1.6) { A3.scene.remove(root); S.enemies.splice(i, 1); }
       continue;
     }
     if (e.flash > 0) { e.flash -= dt; e.h.body.traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissiveIntensity = 1.9; }); }
@@ -326,9 +336,7 @@ function updateEnemies(dt) {
 
     if (e.wind > 0) {
       e.wind -= dt;
-      e.h.armR.rotation.x = -2.1 + (1 - e.wind / 0.55) * 1.1;
       if (e.wind <= 0) {
-        e.h.armR.rotation.x = 0.7;
         if (dist < 2.4) hurtPlayer(e.dmg);
         const strike = root.position.clone().add(new THREE.Vector3(nx * 1.4, 1.1, nz * 1.4));
         A3.burst(strike, 14, e.h.opt.accent, { speed: 6, life: 0.35, size: 0.2 });
@@ -344,6 +352,7 @@ function updateEnemies(dt) {
         animateWalk(e.h, e.walk, 1);
       } else if (e.cd <= 0) {
         e.wind = 0.55;
+        playAttack(e.h);
       } else {
         animateWalk(e.h, e.walk, 0.1);
       }
@@ -392,6 +401,7 @@ function frame(ts) {
 
   const wdt = S.hitstop > 0 ? 0 : dt;
   S.hitstop = Math.max(0, S.hitstop - dt);
+  if (!mage) { A3.renderer.render(A3.scene, A3.camera); return; }
   if (S.mode === 'playing' && !S.paused) {
     S.cd = Math.max(0, S.cd - dt);
     updatePlayer(wdt);
@@ -418,6 +428,8 @@ function frame(ts) {
     }
   }
 
+  if (mage && mage.mixer) mage.mixer.update(dt * (S.hitstop > 0 ? 0.15 : 1));
+  for (const e of S.enemies) if (e.h && e.h.mixer) e.h.mixer.update(dt * (S.hitstop > 0 ? 0.15 : 1));
   A3.updateParticles(dt);
   // flashes / rings
   if (A3.flashes) for (let i = A3.flashes.length - 1; i >= 0; i--) {
@@ -442,7 +454,7 @@ function frame(ts) {
   // camera follow with shake
   S.shake *= Math.exp(-7 * dt);
   const sh = S.shake;
-  camTarget.set(mage.root.position.x * 0.3 + 0.5, 1.3, mage.root.position.z * 0.3 - 0.5);
+  camTarget.set(mage.root.position.x * 0.25 + 0.2, 1.35, mage.root.position.z * 0.25 - 0.5);
   camPos.set(mage.root.position.x * 0.45 + (Math.random() - 0.5) * sh, 3.2 + (Math.random() - 0.5) * sh, mage.root.position.z * 0.4 + 4.8 + (Math.random() - 0.5) * sh);
   A3.camera.position.lerp(camPos, Math.min(1, dt * 6));
   A3.camera.lookAt(camTarget);
@@ -524,6 +536,7 @@ function buildShop() {
   });
 }
 function startRun() {
+  if (!mage) return;
   S.mode = 'playing'; S.hp = S.maxHp; S.wave = 1; S.enemies.forEach(e => A3.scene.remove(e.h.root));
   S.enemies = []; S.queue = []; S.kills = 0; S.runEss = 0; S.combo = 0; S.charge = 0; S.cd = 0;
   S.waveState = 'fight'; S.timer = 0;
@@ -638,7 +651,7 @@ function hitSound(id, crit) {
 function hurtSound() { tone(180, 0.3, 'sawtooth', 0.2, 50); }
 function novaSound() { tone(70, 0.7, 'sine', 0.45, 26); tone(900, 0.4, 'sawtooth', 0.08, 120); }
 
-setElem(save.elem);
 show('menu');
 hud();
 requestAnimationFrame(frame);
+boot();
