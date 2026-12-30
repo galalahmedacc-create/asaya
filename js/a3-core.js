@@ -38,13 +38,13 @@ A3.init = function (canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.20;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   A3.renderer = renderer;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x22243a);
-  scene.fog = new THREE.FogExp2(0x3a3a55, 0.045);
+  scene.fog = new THREE.FogExp2(0x3f3a58, 0.030);
   A3.scene = scene;
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
@@ -83,7 +83,7 @@ A3.init = function (canvas) {
   const fill = new THREE.PointLight(0xffc79a, 6, 16, 2);
   fill.position.set(0, 2.2, 6.5);
   scene.add(fill);
-  const wallWash = new THREE.PointLight(0xffb98a, 14, 20, 2);
+  const wallWash = new THREE.PointLight(0xffb98a, 26, 24, 2);
   wallWash.position.set(0, 5.5, -6);
   scene.add(wallWash);
   const wallWash2 = new THREE.PointLight(0x9fb4ff, 10, 18, 2);
@@ -207,14 +207,41 @@ A3.init = function (canvas) {
   scene.add(ribs);
 
   // ---- hanging banners between the ribs
-  const banGeo = new THREE.PlaneGeometry(1.15, 3.1, 1, 1);
+  function bannerTex(base, trim) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const x = c.getContext('2d');
+    x.fillStyle = base; x.fillRect(0, 0, 128, 256);
+    for (let i = 0; i < 900; i++) {
+      x.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.09) + ')';
+      x.fillRect(Math.random() * 128, Math.random() * 256, 1, 3 + Math.random() * 6);
+    }
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(0.35, 'rgba(255,255,255,0.07)'); g.addColorStop(1, 'rgba(0,0,0,0.55)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 256);
+    x.strokeStyle = trim; x.lineWidth = 4;
+    x.strokeRect(2, 2, 124, 252);
+    x.fillStyle = trim; x.fillRect(0, 0, 128, 12); x.fillRect(0, 236, 128, 20);
+    x.strokeStyle = trim; x.lineWidth = 5;
+    x.beginPath(); x.arc(64, 96, 26, 0.6, 5.2); x.stroke();
+    x.beginPath(); x.moveTo(64, 136); x.lineTo(72, 152); x.lineTo(64, 168); x.lineTo(56, 152); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(64, 176); x.lineTo(70, 186); x.lineTo(64, 196); x.lineTo(58, 186); x.closePath(); x.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const banTexA = bannerTex('#7a1c2b', '#d9b56a');
+  const banTexB = bannerTex('#22395f', '#c8d4ea');
+
+  const banGeo = new THREE.PlaneGeometry(1.5, 3.2, 1, 1);
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 + 0.31;
+    const tx0 = i % 2 ? banTexA : banTexB;
     const bm = new THREE.Mesh(banGeo, new THREE.MeshStandardMaterial({
-      color: i % 2 ? 0x7c1f2c : 0x24406e, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide
+      map: tx0, emissiveMap: tx0, emissive: 0xffffff, emissiveIntensity: 0.30,
+      roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide
     }));
     bm.position.set(Math.cos(a) * 16.45, 5.4, Math.sin(a) * 16.45);
-    bm.lookAt(0, 5.4, 0);
+    bm.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
     bm.castShadow = false;
     scene.add(bm);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), torchMat0);
@@ -252,9 +279,19 @@ A3.init = function (canvas) {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + 0.2;
     const tx = Math.cos(a) * 16.4, tz = Math.sin(a) * 16.4;
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 1.1, 6), torchMat);
-    br.position.set(tx, 3.9, tz); br.lookAt(0, 3.9, 0); br.rotateX(Math.PI / 2);
-    scene.add(br);
+    const bg = new THREE.Group();
+    bg.position.set(tx, 3.9, tz);
+    bg.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.52, 0.13), torchMat);
+    plate.position.set(0, 0.02, -0.14);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.62), torchMat);
+    arm.position.set(0, 0.33, 0.14);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.11, 0.34, 8, 1, true), torchMat);
+    cup.position.set(0, 0.6, 0.4);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.95, 6), torchMat);
+    stick.position.set(0, 0.72, 0.4);
+    bg.add(plate, arm, cup, stick);
+    scene.add(bg);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color: 0xffa050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     fl.scale.set(0.55, 0.8, 1);
     fl.position.set(tx * 0.985, 4.7, tz * 0.985);
