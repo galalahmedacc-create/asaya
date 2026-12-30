@@ -47,13 +47,10 @@ function colorize(mesh, cfg) {
     const side = Math.abs(x - cx);
     if (t < 0.055) c.copy(shoe);
     else if (t < 0.47) c.copy(pants);
-    else if (t < 0.60 && side > H * 0.10) c.copy(skin);      // forearms / hands
-    else if (t < 0.80) {
-      if (side > H * 0.12) c.copy(shirt);                    // upper arms (sleeves)
-      else c.copy(shirt);
-    } else if (t < 0.875) c.copy(skin);                      // neck
-    else if (t > 0.93 && z < 0.02) c.copy(hair);             // top / back of head
-    else c.copy(skin);
+    else if (t < 0.58 && side > H * 0.105) c.copy(skin);     // forearms / hands
+    else if (t < 0.865) c.copy(shirt);                       // torso + sleeves
+    else if (t > 0.945 && z < 0.035) c.copy(hair);           // hair
+    else c.copy(skin);                                       // neck + head
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -71,10 +68,10 @@ function buildStaff(color) {
   const pts = [];
   for (let i = 0; i <= 14; i++) {
     const t = i / 14;
-    const r = 0.028 + Math.sin(t * Math.PI) * 0.016 + (t < 0.08 ? 0.012 : 0);
+    const r = 0.042 + Math.sin(t * Math.PI) * 0.024 + (t < 0.08 ? 0.016 : 0);
     pts.push(new THREE.Vector2(r, t * 1.55));
   }
-  const shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), woodMat);
+  const shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), woodMat);
   shaft.castShadow = true;
   // grip wrap
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.3, 10), darkWood);
@@ -97,12 +94,12 @@ function buildStaff(color) {
     color, emissive: color, emissiveIntensity: 2.2, roughness: 0.08, metalness: 0.1,
     transmission: 0.55, thickness: 0.25, ior: 1.6, transparent: true, opacity: 0.95
   });
-  const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 0), gemMat);
+  const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.115, 1), gemMat);
   gem.position.y = 1.66;
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  halo.scale.set(0.75, 0.75, 1); halo.position.y = 1.66;
-  const light = new THREE.PointLight(color, 4.5, 6, 2);
-  light.position.y = 1.66;
+  halo.scale.set(1.05, 1.05, 1); halo.position.y = 1.66;
+  const light = new THREE.PointLight(color, 2.2, 5.5, 2);
+  light.position.set(0, 1.86, 0.16);
   g.add(shaft, grip, gem, halo, light);
   g.userData = { gem, halo, light };
   return g;
@@ -117,7 +114,7 @@ export function makePerson(cfg) {
   const root = new THREE.Group();
   const model = skClone(GLTF.scene);
   model.traverse((m) => {
-    if (m.isSkinnedMesh) colorize(m, o);
+    if (m.isSkinnedMesh) { m.geometry = m.geometry.clone(); colorize(m, o); }
     if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
   });
   const s = (1.75 / BASE_H) * o.scale;
