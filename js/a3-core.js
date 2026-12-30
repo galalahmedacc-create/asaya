@@ -211,7 +211,7 @@ A3.init = function (canvas) {
     br.position.set(tx, 3.9, tz); br.lookAt(0, 3.9, 0); br.rotateX(Math.PI / 2);
     scene.add(br);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color: 0xffa050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    fl.scale.set(1.7, 2.3, 1);
+    fl.scale.set(1.0, 1.4, 1);
     fl.position.set(tx * 0.985, 4.7, tz * 0.985);
     scene.add(fl);
   }
