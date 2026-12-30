@@ -120,50 +120,77 @@ function garment(bodyMesh, lo, hi, mat, opt) {
 
 function buildStaff(color) {
   const g = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.78, metalness: 0.05 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x3a2517, roughness: 0.85 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0xb9a06a, roughness: 0.32, metalness: 0.9 });
-  // turned shaft
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5d3f26, roughness: 0.82, metalness: 0.04 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x2e1d12, roughness: 0.9 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc8ad74, roughness: 0.28, metalness: 0.95 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: 0.95 });
+
+  // shaft: tapered with a subtle curve
   const pts = [];
-  for (let i = 0; i <= 14; i++) {
-    const t = i / 14;
-    const r = 0.042 + Math.sin(t * Math.PI) * 0.024 + (t < 0.08 ? 0.016 : 0);
-    pts.push(new THREE.Vector2(r, t * 1.55));
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const r = 0.030 - t * 0.010 + Math.sin(t * Math.PI) * 0.004;
+    pts.push(new THREE.Vector2(Math.max(0.012, r), t * 1.62));
   }
-  const shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), woodMat);
+  const shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), woodMat);
   shaft.castShadow = true;
-  // grip wrap
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.3, 10), darkWood);
-  grip.position.y = 0.5;
-  // ferrules
-  for (const y of [0.12, 1.45]) {
-    const f = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 6, 14), metal);
-    f.rotation.x = Math.PI / 2; f.position.y = y;
+  g.add(shaft);
+
+  // leather grip wrap
+  for (let i = 0; i < 7; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.0075, 6, 16), leather);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.36 + i * 0.042;
+    g.add(ring);
+  }
+  // metal ferrules
+  for (const y of [0.10, 1.44]) {
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.035, 14), metal);
+    f.position.y = y;
     g.add(f);
   }
-  // claw cradle
-  for (const s of [-1, 1]) {
-    const claw = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.011, 5, 12, Math.PI * 0.9), metal);
-    claw.position.set(s * 0.02, 1.6, 0);
-    claw.rotation.set(Math.PI / 2, 0, s * 0.5);
-    g.add(claw);
+  // butt cap
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.09, 12), metal);
+  cap.position.y = 0.045; cap.rotation.x = Math.PI;
+  g.add(cap);
+
+  // crown: three curved prongs cradling the gem
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const prong = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.0095, 6, 18, Math.PI * 0.85), metal);
+    prong.position.set(Math.cos(a) * 0.045, 1.60, Math.sin(a) * 0.045);
+    prong.rotation.set(Math.PI / 2, 0, a + Math.PI * 0.5);
+    prong.castShadow = true;
+    g.add(prong);
   }
-  // gem
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.013, 8, 18), metal);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 1.575;
+  g.add(collar);
+
+  // gem: faceted crystal with a bright core
   const gemMat = new THREE.MeshPhysicalMaterial({
-    color, emissive: color, emissiveIntensity: 2.2, roughness: 0.08, metalness: 0.1,
-    transmission: 0.55, thickness: 0.25, ior: 1.6, transparent: true, opacity: 0.95
+    color, emissive: color, emissiveIntensity: 2.6, roughness: 0.06, metalness: 0.0,
+    transmission: 0.6, thickness: 0.3, ior: 1.7, transparent: true, opacity: 0.96, clearcoat: 1
   });
-  const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.115, 1), gemMat);
-  gem.position.y = 1.66;
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  halo.scale.set(1.05, 1.05, 1); halo.position.y = 1.66;
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.088, 0), gemMat);
+  gem.position.y = 1.70;
+  gem.scale.set(1, 1.35, 1);
+  g.add(gem);
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.032, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  core.position.y = 1.70;
+  g.add(core);
+
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: A3.texGlow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9
+  }));
+  halo.scale.set(0.62, 0.62, 1); halo.position.y = 1.70;
   const light = new THREE.PointLight(color, 0.9, 3.4, 2);
-  light.position.set(0, 1.86, 0.16);
-  g.add(shaft, grip, gem, halo, light);
-  g.userData = { gem, halo, light };
+  light.position.set(0, 1.82, 0.05);
+  g.add(halo, light);
+  g.userData = { gem, halo, light, core };
   return g;
 }
-
 
 export function makePerson(cfg) {
   const o = Object.assign({
