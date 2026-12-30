@@ -9,7 +9,7 @@ import { A3 } from './a3-core.js';
 let BODY = null;
 let SRC = null;
 const MENS = {};
-const OUTFITS = ['Casual', 'Casual2', 'Worker', 'Farmer', 'Punk', 'Suit'];
+const OUTFITS = ['Casual', 'Casual2', 'Worker', 'Farmer', 'Punk', 'Suit', 'W_Casual', 'W_Formal', 'W_Worker', 'W_Witch', 'W_Adventurer'];
 const CLIPS = {};
 const RT_MAP = {
   spine_01: 'Abdomen', spine_02: 'Torso', spine_03: 'Chest',
