@@ -240,6 +240,18 @@ export function makePerson(cfg) {
     }
   }
 
+  // soft contact shadow so everyone sits on the floor
+  if (A3.texSoft) {
+    const blob = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.25, 1.25),
+      new THREE.MeshBasicMaterial({ map: A3.texSoft, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.015;
+    blob.renderOrder = 1;
+    root.add(blob);
+  }
+
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const k in CLIPS) actions[k] = mixer.clipAction(CLIPS[k]);
