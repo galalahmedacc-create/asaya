@@ -190,8 +190,8 @@ export function makePerson(cfg) {
   const shirtMat = new THREE.MeshStandardMaterial({ map: fabricTex(o.shirt), roughness: 0.92, metalness: 0.0 });
   const jeansMat = new THREE.MeshStandardMaterial({ map: fabricTex(o.pants), roughness: 0.95, metalness: 0.0 });
   const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughness: 0.72, metalness: 0.05 });
-  garment(bodyMesh, 0.558, 0.862, shirtMat, { offset: 0.011, maxX: 0.30 });
-  garment(bodyMesh, 0.030, 0.558, jeansMat, { offset: 0.010 });
+  garment(bodyMesh, 0.578, 0.862, shirtMat, { offset: 0.011, maxX: 0.30 });
+  garment(bodyMesh, 0.030, 0.578, jeansMat, { offset: 0.010 });
   garment(bodyMesh, 0.0, 0.038, shoeMat, { offset: 0.006 });
 
   const s = (1.75 / BASE_H) * o.scale;
