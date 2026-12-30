@@ -34,24 +34,25 @@ A3.init = function (canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.7;
+  renderer.toneMappingExposure = 1.12;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   A3.renderer = renderer;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x121026);
-  scene.fog = new THREE.FogExp2(0x171327, 0.016);
+  scene.background = new THREE.Color(0x1b1730);
+  scene.fog = new THREE.FogExp2(0x1d1836, 0.014);
   A3.scene = scene;
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
-  camera.position.set(1.7, 2.9, 4.4);
+  camera.position.set(0.85, 1.9, 2.75);
   A3.camera = camera;
 
   // ---- lights
-  const hemi = new THREE.HemisphereLight(0xb6c2ff, 0x4a3a58, 3.0);
+  const hemi = new THREE.HemisphereLight(0x9fb0e8, 0x33283f, 1.25);
   scene.add(hemi);
+  scene.add(new THREE.AmbientLight(0x6a6f9a, 0.75));
 
-  const moon = new THREE.DirectionalLight(0xd4dcff, 2.8);
+  const moon = new THREE.DirectionalLight(0xcfd8ff, 1.7);
   moon.position.set(-7, 13, 6);
   moon.castShadow = true;
   moon.shadow.mapSize.set(512, 512);
@@ -67,12 +68,12 @@ A3.init = function (canvas) {
   A3.rim.position.set(6, 4, -8);
   scene.add(A3.rim);
 
-  const key = new THREE.DirectionalLight(0xfff0dc, 1.35);
+  const key = new THREE.DirectionalLight(0xffe8c8, 0.9);
   key.position.set(4, 6, 7);
   scene.add(key);
 
   // soft pool of moonlight over the arena so people read against the floor
-  const pool = new THREE.PointLight(0xc2ccff, 40, 28, 2);
+  const pool = new THREE.PointLight(0xb8c4ff, 22, 24, 2);
   pool.position.set(0, 8.5, 2.5);
   scene.add(pool);
   const fill = new THREE.PointLight(0xffb27a, 8, 18, 2);
@@ -109,8 +110,27 @@ A3.init = function (canvas) {
   stone.wrapS = stone.wrapT = THREE.RepeatWrapping;
   stone.repeat.set(6, 6);
 
+  // ---- PBR textures (Poly Haven, CC0)
+  const tl = new THREE.TextureLoader();
+  function loadTex(url, srgb, rep) {
+    const t = tl.load(url);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (rep) t.repeat.set(rep, rep);
+    t.anisotropy = 4;
+    return t;
+  }
+  const fDiff = loadTex('assets/tex/cobblestone_floor_08_diff_1k.jpg', true, 7);
+  const fNor = loadTex('assets/tex/cobblestone_floor_08_nor_gl_1k.jpg', false, 7);
+  const fRough = loadTex('assets/tex/cobblestone_floor_08_rough_1k.jpg', false, 7);
+  const wDiff = loadTex('assets/tex/wall_diff_1k.jpg', true, 8);
+  const wNor = loadTex('assets/tex/wall_nor_1k.jpg', false, 8);
+
   // ---- floor
-  const floorMat = new THREE.MeshStandardMaterial({ map: stone, color: 0xc8c2dc, roughness: 0.8, metalness: 0.05 });
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: fDiff, normalMap: fNor, roughnessMap: fRough, color: 0x8e88a6,
+    roughness: 1.0, metalness: 0.04, normalScale: new THREE.Vector2(0.9, 0.9)
+  });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -144,7 +164,7 @@ A3.init = function (canvas) {
   }
 
   // ---- walls (dark, far)
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x241d33, roughness: 1 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0x9a92b8, roughness: 1, metalness: 0.02 });
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 18, 32, 1, true), wallMat);
   wall.position.y = 9;
   wall.material.side = THREE.BackSide;
