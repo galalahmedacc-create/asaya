@@ -110,7 +110,7 @@ function spawnEnemy(kind) {
   const d = ENEMY_KINDS[kind];
   const h = makePerson({
     shirt: d.shirt, pants: d.pants, hair: d.hair, skin: d.skin, accent: d.accent,
-    weapon: d.weapon, scale: d.scale
+    weapon: d.weapon, scale: d.scale, outfit: kind === 'boss' ? 12 : undefined
   });
   const a = Math.random() * Math.PI * 2;
   const r = 7.6 + Math.random() * 1.8;
