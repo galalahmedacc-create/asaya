@@ -7,10 +7,49 @@ import { A3 } from './a3-core.js';
    dressed by shelling the body mesh into a t-shirt / jeans / shoes that share the
    skeleton, animated by the Quaternius Universal Animation Library (CC0). */
 let BODY = null;
+let SRC = null;
+const MENS = {};
+const OUTFITS = ['Casual', 'Casual2', 'Worker', 'Farmer', 'Punk', 'Suit'];
 const CLIPS = {};
+const RT_MAP = {
+  spine_01: 'Abdomen', spine_02: 'Torso', spine_03: 'Chest',
+  neck_01: 'Neck', Head: 'Head',
+  clavicle_l: 'ShoulderL', upperarm_l: 'UpperArmL', lowerarm_l: 'LowerArmL', hand_l: 'HandL',
+  clavicle_r: 'ShoulderR', upperarm_r: 'UpperArmR', lowerarm_r: 'LowerArmR', hand_r: 'HandR',
+  thigh_l: 'UpperLegL', calf_l: 'LowerLegL', foot_l: 'FootL',
+  thigh_r: 'UpperLegR', calf_r: 'LowerLegR', foot_r: 'FootR'
+};
+const DST_TO_SRC = {};
+for (const k in RT_MAP) DST_TO_SRC[RT_MAP[k]] = k;
+let SRC_REST = null;
+let OUTFIT_I = 0;
 let BASE_H = 1.8;
 let YMIN = 0;
 let HAIR = null;
+
+function relRest(scene) {
+  scene.updateMatrixWorld(true);
+  const inv = scene.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const out = {};
+  scene.traverse((o) => { if (o.isBone) out[o.name] = inv.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion())); });
+  return out;
+}
+function retargetPose(srcRig, dstRoot, dstRest) {
+  srcRig.updateMatrixWorld(true);
+  const stack = [{ node: dstRoot, world: new THREE.Quaternion() }];
+  while (stack.length) {
+    const it = stack.pop(), node = it.node, world = it.world;
+    let w = world.clone().multiply(node.quaternion);
+    const srcName = node.isBone ? DST_TO_SRC[node.name] : null;
+    const srcBone = srcName ? srcRig.getObjectByName(srcName) : null;
+    if (srcBone && SRC_REST[srcName] && dstRest[node.name]) {
+      const delta = srcBone.getWorldQuaternion(new THREE.Quaternion()).multiply(SRC_REST[srcName].clone().invert());
+      w = delta.multiply(dstRest[node.name]);
+      node.quaternion.copy(world.clone().invert().multiply(w));
+    }
+    for (const c of node.children) stack.push({ node: c, world: w });
+  }
+}
 
 export async function loadCharacters() {
   const loader = new GLTFLoader();
@@ -26,6 +65,23 @@ export async function loadCharacters() {
     const byName = {};
     for (const c of lib.animations) byName[c.name] = c;
     for (const k in want) if (byName[want[k]]) CLIPS[k] = byName[want[k]];
+  }
+  // dressed people (Quaternius Modular Men, CC0): cloned per fighter, posed from the clip library
+  const outfits = await Promise.all(OUTFITS.map(async (n) => {
+    try { return [n, await loader.loadAsync('assets/models/men/' + n + '.glb')]; }
+    catch (e) { return null; }
+  }));
+  for (const pair of outfits) if (pair) {
+    const sc = pair[1].scene;
+    sc.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(sc);
+    MENS[pair[0]] = sc;
+    MENS[pair[0] + '__h'] = Math.max(0.5, bb.max.y - bb.min.y);
+    MENS[pair[0] + '__y'] = bb.min.y;
+  }
+  if (lib && Object.keys(MENS).length) {
+    SRC = lib.scene;
+    SRC_REST = relRest(SRC);
   }
   try {
     const hg = await loader.loadAsync('assets/models/uc/Hair_SimpleParted.gltf');
@@ -199,13 +255,21 @@ export function makePerson(cfg) {
   }, cfg || {});
 
   const root = new THREE.Group();
-  const model = skClone(BODY.scene);
+  const outfitKeys = Object.keys(MENS).filter((k) => k.indexOf('__') < 0);
+  const useOutfit = outfitKeys.length ? outfitKeys[(o.outfit != null ? o.outfit : OUTFIT_I++) % outfitKeys.length] : null;
+  const model = skClone(useOutfit ? MENS[useOutfit] : BODY.scene);
+  const dstRest = useOutfit ? relRest(model) : null;
   model.traverse((m) => {
     if (m.isMesh || m.isSkinnedMesh) {
       m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       if (m.material && m.material.normalMap) m.material.normalScale = new THREE.Vector2(0.35, 0.35);
       if (m.material && m.material.map && m.material.map.colorSpace === undefined) m.material.map.colorSpace = THREE.SRGBColorSpace;
-      if (m.material && m.material.name && m.material.name.indexOf('Superhero') >= 0) {
+      if (useOutfit && m.material && m.material.name === 'Skin') {
+        m.material = m.material.clone();
+        m.material.color = new THREE.Color(o.skin);
+        m.material.roughness = 0.85;
+      }
+      if (!useOutfit && m.material && m.material.name && m.material.name.indexOf('Superhero') >= 0) {
         m.material.color = new THREE.Color(o.skin).lerp(new THREE.Color(0xffffff), 0.5);
         m.material.roughness = 0.82;
         m.material.metalness = 0.0;
@@ -219,14 +283,20 @@ export function makePerson(cfg) {
   const shirtMat = new THREE.MeshStandardMaterial({ map: shirtTex, bumpMap: shirtTex, bumpScale: 0.012, roughness: 0.96, metalness: 0.0 });
   const jeansMat = new THREE.MeshStandardMaterial({ map: jeansTex, bumpMap: jeansTex, bumpScale: 0.016, roughness: 0.98, metalness: 0.0 });
   const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughness: 0.72, metalness: 0.05 });
-  garment(bodyMesh, 0.578, 0.862, shirtMat, { offset: 0.011, maxX: 0.30 });
-  garment(bodyMesh, 0.030, 0.578, jeansMat, { offset: 0.010 });
-  garment(bodyMesh, 0.0, 0.038, shoeMat, { offset: 0.006 });
+  if (!useOutfit) {
+    garment(bodyMesh, 0.578, 0.862, shirtMat, { offset: 0.011, maxX: 0.30 });
+    garment(bodyMesh, 0.030, 0.578, jeansMat, { offset: 0.010 });
+    garment(bodyMesh, 0.0, 0.038, shoeMat, { offset: 0.006 });
+  }
 
-  const s = (1.75 / BASE_H) * o.scale;
+  const s = (1.75 / (useOutfit ? MENS[useOutfit + '__h'] : BASE_H)) * o.scale;
   model.scale.setScalar(s);
+  if (useOutfit) {
+    model.rotation.y = Math.PI;
+    model.position.y = -Math.min(0, MENS[useOutfit + '__y'] || 0) * s;
+  }
   root.add(model);
-  if (HAIR) {
+  if (HAIR && !useOutfit) {
     const hb = model.getObjectByName('Head');
     if (hb) {
       model.updateMatrixWorld(true);
@@ -254,9 +324,20 @@ export function makePerson(cfg) {
     root.add(blob);
   }
 
-  const mixer = new THREE.AnimationMixer(model);
-  const actions = {};
-  for (const k in CLIPS) actions[k] = mixer.clipAction(CLIPS[k]);
+  let mixer, actions = {};
+  if (useOutfit && SRC && SRC_REST) {
+    const srcRig = skClone(SRC);
+    const holder = new THREE.Group();
+    holder.add(srcRig);
+    holder.updateMatrixWorld(true);
+    mixer = new THREE.AnimationMixer(srcRig);
+    for (const k in CLIPS) actions[k] = mixer.clipAction(CLIPS[k]);
+    const inner = mixer.update.bind(mixer);
+    mixer.update = (dt) => { inner(dt); retargetPose(srcRig, model, dstRest); };
+  } else {
+    mixer = new THREE.AnimationMixer(model);
+    for (const k in CLIPS) actions[k] = mixer.clipAction(CLIPS[k]);
+  }
   let current = null;
   function play(name, opt) {
     opt = opt || {};
@@ -274,11 +355,14 @@ export function makePerson(cfg) {
   play('Idle');
 
   // weapon in the right hand
-  const hand = model.getObjectByName('hand_r') || model.getObjectByName('RightHand') || model;
+  const hand = model.getObjectByName('HandR') || model.getObjectByName('hand_r') || model.getObjectByName('RightHand') || model;
   const weapon = buildStaff(o.accent);
   weapon.rotation.set(Math.PI - 0.35, 0, 0);
   weapon.position.set(0, -0.02, 0.02);
-  weapon.scale.setScalar(0.62);
+  root.updateMatrixWorld(true);
+  const handScale = useOutfit ? (hand.getWorldScale(new THREE.Vector3()).x || 1) : 1;
+  weapon.scale.setScalar(0.62 / handScale);
+  weapon.position.set(0, -0.02 / handScale, 0.02 / handScale);
   hand.add(weapon);
 
   const headBone = model.getObjectByName('Head') || null;
@@ -302,3 +386,4 @@ export function animateWalk(h, phase, speed) {
 export function playAttack(h) { h.play('Punch', { once: true, restart: true, timeScale: 1.25 }); h.state = 'attack'; }
 export function playDeath(h) { h.play('Death', { once: true, restart: true, timeScale: 1 }); h.state = 'dead'; }
 export function playHit(h) { h.play('Hit', { once: true, restart: true, timeScale: 1.6 }); }
+
