@@ -1,4 +1,4 @@
-const CACHE = 'asaya-v15';
+const CACHE = 'asaya-v16';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/three.module.js', './js/GLTFLoader.js', './js/SkeletonUtils.js',
