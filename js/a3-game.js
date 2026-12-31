@@ -103,7 +103,7 @@ trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
 trailGeo.setAttribute('uv', new THREE.BufferAttribute(trailUv, 2));
 trailGeo.setIndex(trailIdx);
 const trailMat = new THREE.MeshBasicMaterial({
-  map: A3.texSoft, color: ELEM.fire.c, transparent: true, opacity: 0.55,
+  map: A3.texSoft, color: ELEM.fire.c, transparent: true, opacity: 0.8,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
 });
 const trail = new THREE.Mesh(trailGeo, trailMat);
@@ -278,8 +278,8 @@ function buildTrail() {
   for (let i = 0; i < TRAIL_N; i++) {
     const p = trailPts[Math.min(n - 1, i)] || trailPts[n - 1];
     const fade = i / (TRAIL_N - 1);
-    const a = p.tip;
-    const b = p.base.clone().lerp(p.tip, 0.62);
+    const a = p.tip.clone().lerp(p.base, 0.06 + 0.10 * (1 - fade));
+    const b = p.base.clone().lerp(p.tip, 0.30 + 0.45 * (1 - fade));
     const idx = i * 6;
     trailPos[idx] = a.x; trailPos[idx + 1] = a.y; trailPos[idx + 2] = a.z;
     trailPos[idx + 3] = b.x; trailPos[idx + 4] = b.y; trailPos[idx + 5] = b.z;
