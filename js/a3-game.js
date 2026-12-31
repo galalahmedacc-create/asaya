@@ -513,6 +513,12 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 S.ess = save.ess; S.best = save.best; S.unlocked = save.unlocked;
 
 function hud() {
+  const bossE = S.enemies.find(e => e.kind === 'boss' && !e.dead);
+  const bb = $('bossbar');
+  if (bb) {
+    if (bossE) { bb.classList.add('on'); $('bossfill').style.width = Math.max(0, bossE.hp / bossE.maxHp * 100) + '%'; }
+    else bb.classList.remove('on');
+  }
   $('hpfill').style.width = Math.max(0, S.hp / S.maxHp * 100) + '%';
   $('hptext').textContent = Math.max(0, Math.round(S.hp));
   $('waveNum').textContent = S.wave;
