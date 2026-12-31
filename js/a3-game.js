@@ -27,6 +27,8 @@ window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
 window.__player = () => mage;
 window.__scene = () => A3.scene;
+window.__grant = (n) => { save.ess += n; hud(); return save.ess; };
+window.__saveState = () => ({ ess: save.ess, elem: save.elem, unlocked: Object.keys(save.unlocked) });
 window.__killAll = () => {
   for (let i = S.enemies.length - 1; i >= 0; i--) {
     const e = S.enemies[i];
@@ -182,6 +184,7 @@ function killEnemy(e) {
   e.dead = true; e.dieT = 0;
   playDeath(e.h);
   S.kills++; S.runEss += e.ess;
+  dieSound();
   A3.burst(e.h.root.position.clone().setY(1.2), 40, ELEM[S.elem].c, { speed: 10, life: 0.7, size: 0.28, gravity: -9 });
   ringAt(e.h.root.position.clone(), ELEM[S.elem].c, 2.4);
   hud();
@@ -302,6 +305,7 @@ function waveQueue(n) {
 function startWave(n) {
   S.wave = n; S.queue = waveQueue(n); S.waveState = 'fight'; S.spawnT = 0.3;
   banner('الموجة ' + n, n % 5 === 0 ? 'الزعيم جاي' : '');
+  waveSound();
   hud();
 }
 
@@ -672,13 +676,56 @@ function tone(freq, dur, type, vol, slideTo) {
   o.connect(g); g.connect(ac.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
-function swingSound(id) { tone(id === 'bolt' ? 1400 : 700, 0.18, 'sawtooth', 0.05, 220); }
-function hitSound(id, crit) {
-  tone(120, 0.18, 'sine', crit ? 0.4 : 0.28, 45);
-  tone(id === 'ice' ? 2200 : id === 'bolt' ? 1600 : 900, 0.12, 'square', 0.05, 300);
+let noiseBuf = null;
+function noiseSrc() {
+  if (!ac) return null;
+  if (!noiseBuf) {
+    const n = Math.floor(ac.sampleRate * 1.2);
+    noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  return src;
 }
-function hurtSound() { tone(180, 0.3, 'sawtooth', 0.2, 50); }
-function novaSound() { tone(70, 0.7, 'sine', 0.45, 26); tone(900, 0.4, 'sawtooth', 0.08, 120); }
+function whoosh(dur, f0, f1, vol, q) {
+  if (!ac) return;
+  const src = noiseSrc(); if (!src) return;
+  const t = ac.currentTime;
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass'; bp.Q.value = q || 1.1;
+  bp.frequency.setValueAtTime(f0, t);
+  bp.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.16);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(bp); bp.connect(g); g.connect(ac.destination);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+function swingSound(id) {
+  whoosh(0.22, 2200, 480, 0.085, 1.4);
+  tone(id === 'bolt' ? 1500 : 760, 0.16, 'triangle', 0.035, 240);
+}
+function hitSound(id, crit) {
+  whoosh(crit ? 0.16 : 0.12, 1100, 180, crit ? 0.17 : 0.12, 0.8);
+  tone(125, crit ? 0.24 : 0.18, 'sine', crit ? 0.42 : 0.3, 44);
+  tone(id === 'ice' ? 2300 : id === 'bolt' ? 1700 : 950, 0.12, 'square', 0.045, 320);
+}
+function hurtSound() { whoosh(0.26, 520, 110, 0.2, 0.7); tone(95, 0.32, 'sine', 0.26, 40); }
+function novaSound() {
+  whoosh(0.85, 3400, 130, 0.3, 0.6);
+  tone(68, 0.9, 'sine', 0.46, 25);
+  tone(880, 0.45, 'triangle', 0.07, 130);
+}
+function waveSound() {
+  tone(392, 0.5, 'triangle', 0.12, 392);
+  setTimeout(() => tone(587, 0.6, 'triangle', 0.1, 587), 140);
+  whoosh(0.5, 900, 300, 0.08, 0.9);
+}
+function dieSound() { whoosh(0.4, 800, 120, 0.16, 0.7); tone(150, 0.5, 'sawtooth', 0.12, 48); }
 
 show('menu');
 hud();
