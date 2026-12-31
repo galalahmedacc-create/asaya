@@ -18,7 +18,7 @@ const COST = { fire: 0, ice: 140, shadow: 300, bolt: 480 };
 
 const S = {
   mode: 'menu', wave: 1, waveState: 'prep', timer: 0, queue: [], spawnT: 0,
-  enemies: [], hp: 100, maxHp: 100, combo: 0, comboT: 0, cd: 0, charge: 0,
+  enemies: [], shots: [], hp: 100, maxHp: 100, combo: 0, comboT: 0, cd: 0, charge: 0,
   kills: 0, runEss: 0, ess: 0, best: 0, unlocked: { fire: true }, elem: 'fire',
   hitstop: 0, shake: 0, joy: { x: 0, y: 0 }, paused: false, t: 0, fpsAcc: 0, fpsN: 0, pendingStart: false
 };
@@ -336,6 +336,36 @@ function updatePlayer(dt) {
   staffLight.intensity += (4.2 - staffLight.intensity) * Math.min(1, dt * 8);
 }
 
+const SHOT_GEO = new THREE.SphereGeometry(0.17, 8, 8);
+function fireBolt(from, to, dmg, color) {
+  const m = new THREE.Mesh(SHOT_GEO, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 }));
+  m.position.copy(from);
+  A3.scene.add(m);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.texGlow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.scale.set(0.9, 0.9, 1);
+  m.add(halo);
+  const dir = to.clone().sub(from).normalize();
+  S.shots.push({ m, v: dir.multiplyScalar(8.5), t: 0, dmg, color });
+  A3.burst(from.clone(), 6, color, { speed: 3, life: 0.3, size: 0.22 });
+}
+
+function updateShots(dt) {
+  const pp = mage.root.position;
+  for (let i = S.shots.length - 1; i >= 0; i--) {
+    const s = S.shots[i];
+    s.t += dt;
+    s.m.position.addScaledVector(s.v, dt);
+    if (Math.random() < dt * 26) A3.burst(s.m.position.clone(), 1, s.color, { speed: 0.5, life: 0.28, size: 0.2, gravity: 0 });
+    const d = Math.hypot(s.m.position.x - pp.x, s.m.position.z - pp.z);
+    if (d < 0.8) {
+      hurtPlayer(s.dmg);
+      A3.burst(s.m.position.clone(), 14, s.color, { speed: 5, life: 0.4, size: 0.3 });
+      A3.scene.remove(s.m); S.shots.splice(i, 1); continue;
+    }
+    if (s.t > 2.6 || Math.hypot(s.m.position.x, s.m.position.z) > 13) { A3.scene.remove(s.m); S.shots.splice(i, 1); }
+  }
+}
+
 function updateEnemies(dt) {
   const pp = mage.root.position;
   for (let i = S.enemies.length - 1; i >= 0; i--) {
@@ -362,24 +392,38 @@ function updateEnemies(dt) {
     const face = Math.atan2(nx, nz);
     root.rotation.y += ((face - root.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 8);
 
+    const ranged = e.kind === 'staffer' || e.kind === 'boss';
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.wind <= 0) {
-        if (dist < 2.4) hurtPlayer(e.dmg);
-        const strike = root.position.clone().add(new THREE.Vector3(nx * 1.4, 1.1, nz * 1.4));
-        A3.burst(strike, 14, e.h.opt.accent, { speed: 6, life: 0.35, size: 0.2 });
-        ringAt(strike.clone().setY(0), e.h.opt.accent, 1.1);
-        e.cd = 1.5;
+        if (ranged) {
+          const from = root.position.clone().setY(1.28);
+          fireBolt(from, pp.clone().setY(1.05), e.dmg * (e.kind === 'boss' ? 0.85 : 0.8), e.h.opt.accent);
+          ringAt(from.clone().setY(0.05), e.h.opt.accent, 1.0);
+          e.cd = e.kind === 'boss' ? 2.2 : 1.9;
+        } else {
+          if (dist < 2.4) hurtPlayer(e.dmg);
+          const strike = root.position.clone().add(new THREE.Vector3(nx * 1.4, 1.1, nz * 1.4));
+          A3.burst(strike, 14, e.h.opt.accent, { speed: 6, life: 0.35, size: 0.2 });
+          ringAt(strike.clone().setY(0), e.h.opt.accent, 1.1);
+          e.cd = 1.5;
+        }
       }
     } else {
       const spd = e.spd * (e.slow > 0 ? 0.45 : 1) * (e.stagger > 0 ? 0.2 : 1);
-      if (dist > 1.9) {
+      const keep = ranged ? 4.6 : 1.9;
+      if (dist > keep + 0.5) {
         root.position.x += nx * spd * dt;
         root.position.z += nz * spd * dt;
         e.walk += dt * 7 * (spd / e.spd);
         animateWalk(e.h, e.walk, 1);
+      } else if (ranged && dist < keep - 1.1) {
+        root.position.x -= nx * spd * 0.8 * dt;
+        root.position.z -= nz * spd * 0.8 * dt;
+        e.walk += dt * 7 * (spd / e.spd);
+        animateWalk(e.h, e.walk, 1);
       } else if (e.cd <= 0) {
-        e.wind = 0.55;
+        e.wind = ranged ? 0.5 : 0.55;
         playAttack(e.h);
       } else {
         animateWalk(e.h, e.walk, 0.1);
@@ -435,6 +479,7 @@ function frame(ts) {
     updatePlayer(wdt);
     updateSwing(wdt);
     updateEnemies(wdt);
+    updateShots(wdt);
     if (S.waveState === 'fight') {
       S.spawnT -= wdt;
       if (S.queue.length && S.spawnT <= 0 && S.enemies.filter(e => !e.dead).length < 8) {
@@ -572,7 +617,7 @@ function buildShop() {
 function startRun() {
   if (!mage) return;
   S.mode = 'playing'; S.hp = S.maxHp; S.wave = 1; S.enemies.forEach(e => A3.scene.remove(e.h.root));
-  S.enemies = []; S.queue = []; S.kills = 0; S.runEss = 0; S.combo = 0; S.charge = 0; S.cd = 0;
+  S.enemies = []; S.queue = []; S.shots.forEach(x => A3.scene.remove(x.m)); S.shots = []; S.kills = 0; S.runEss = 0; S.combo = 0; S.charge = 0; S.cd = 0;
   S.waveState = 'fight'; S.timer = 0;
   mage.root.position.set(0, 0, 0);
   setElem(save.elem);
