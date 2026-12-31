@@ -229,6 +229,24 @@ A3.init = function (canvas) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
+  // ---- stone string courses, so the upper wall is not a flat slab
+  const courseMat = new THREE.MeshStandardMaterial({ map: wDiff, normalMap: wNor, color: 0xb3a48c, roughness: 1, metalness: 0.02 });
+  for (const [yy, hh, dd] of [[6.35, 0.34, 0.55], [8.15, 0.26, 0.42]]) {
+    const band = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, hh, dd), courseMat, 40);
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2 + (Math.PI / 40);
+      const w = 2 * Math.PI * 16.6 / 40 * 1.04;
+      v.set(Math.cos(a) * 16.6, yy, Math.sin(a) * 16.6);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a + Math.PI / 2);
+      sc.set(w / 0.9, 1, 1);
+      mtx.compose(v, q, sc);
+      band.setMatrixAt(i, mtx);
+    }
+    band.receiveShadow = true;
+    scene.add(band);
+  }
+  sc.set(1, 1, 1);
+
   // ---- lit windows set into the wall, for depth and warmth
   const winCan = document.createElement('canvas'); winCan.width = 64; winCan.height = 128;
   const wx = winCan.getContext('2d');
