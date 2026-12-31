@@ -359,12 +359,12 @@ export function makePerson(cfg) {
   // weapon in the right hand
   const hand = model.getObjectByName('HandR') || model.getObjectByName('hand_r') || model.getObjectByName('RightHand') || model;
   const weapon = buildStaff(o.accent);
-  weapon.rotation.set(Math.PI - 0.35, 0, 0);
+  weapon.rotation.set(Math.PI - 0.16, 0, -0.10);
   weapon.position.set(0, -0.02, 0.02);
   root.updateMatrixWorld(true);
   const handScale = useOutfit ? (hand.getWorldScale(new THREE.Vector3()).x || 1) : 1;
   weapon.scale.setScalar(0.62 / handScale);
-  weapon.position.set(0, -0.02 / handScale, 0.02 / handScale);
+  weapon.position.set(0.01 / handScale, -0.03 / handScale, 0.05 / handScale);
   hand.add(weapon);
 
   const headBone = model.getObjectByName('Head') || null;
