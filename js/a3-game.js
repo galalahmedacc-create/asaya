@@ -20,13 +20,22 @@ const S = {
   mode: 'menu', wave: 1, waveState: 'prep', timer: 0, queue: [], spawnT: 0,
   enemies: [], hp: 100, maxHp: 100, combo: 0, comboT: 0, cd: 0, charge: 0,
   kills: 0, runEss: 0, ess: 0, best: 0, unlocked: { fire: true }, elem: 'fire',
-  hitstop: 0, shake: 0, joy: { x: 0, y: 0 }, paused: false, t: 0, fpsAcc: 0, fpsN: 0
+  hitstop: 0, shake: 0, joy: { x: 0, y: 0 }, paused: false, t: 0, fpsAcc: 0, fpsN: 0, pendingStart: false
 };
 window.__g = S;
 window.__spawn = (k) => spawnEnemy(k);
 window.__swing = (x, z) => doSwing(x, z, false, 200);
 window.__player = () => mage;
 window.__scene = () => A3.scene;
+window.__killAll = () => {
+  for (let i = S.enemies.length - 1; i >= 0; i--) {
+    const e = S.enemies[i];
+    if (!e.dead) { e.hp = 0; killEnemy(e); }
+    A3.scene.remove(e.h.root);
+  }
+  S.enemies.length = 0;
+  S.queue.length = 0;
+};
 window.__spawnO = (kind, outfit) => { setOutfitIndex(outfit); return spawnEnemy(kind); };
 window.__start = () => { try { startRun(); return 'ok'; } catch (e) { return 'ERR ' + (e && e.message); } };
 window.__snap = () => { if (A3.composer) A3.composer.render(); else A3.renderer.render(A3.scene, A3.camera); return A3.renderer.domElement.toDataURL('image/png'); };
@@ -56,6 +65,11 @@ async function boot() {
   staffHalo = mage.weapon.userData.halo;
   setElem(save.elem);
   hud();
+  if (S.pendingStart) {
+    S.pendingStart = false;
+    ['menu', 'shop', 'over'].forEach(k => $(k).classList.remove('show'));
+    startRun();
+  }
 }
 
 function setElem(id) {
@@ -606,7 +620,12 @@ window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
 document.addEventListener('visibilitychange', () => { S.paused = document.hidden; });
 
-$('playBtn').addEventListener('click', () => { initAudio(); ['menu', 'shop', 'over'].forEach(k => $(k).classList.remove('show')); startRun(); });
+$('playBtn').addEventListener('click', () => {
+  initAudio();
+  if (!mage) { S.pendingStart = true; banner('بجهّز الملعب', 'ثانية واحدة بس...'); return; }
+  ['menu', 'shop', 'over'].forEach(k => $(k).classList.remove('show'));
+  startRun();
+});
 $('shopBtn').addEventListener('click', () => show('shop'));
 $('shopBack').addEventListener('click', () => show('menu'));
 $('retryBtn').addEventListener('click', () => { ['menu', 'shop', 'over'].forEach(k => $(k).classList.remove('show')); startRun(); });
